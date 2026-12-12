@@ -1,5 +1,7 @@
 :root {
   color-scheme: light;
+  --header-height: 72px;
+  scroll-padding-block-start: calc(var(--header-height) + .5rem);
   --ink: #15251d;
   --paper: #f8f5e8;
   --white: #fffdf5;
@@ -27,10 +29,10 @@ a { color: inherit; text-underline-offset: .2em; }
 p { line-height: 1.55; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 .wrap { width: min(1200px, calc(100% - clamp(2rem, 9vw, 8rem))); margin-inline: auto; }
-.skip { position: absolute; top: .75rem; left: .75rem; padding: .65rem; background: var(--white); z-index: 5; clip-path: inset(50%); }
+.skip { position: fixed; top: .75rem; left: .75rem; padding: .65rem; background: var(--white); z-index: 5; clip-path: inset(50%); }
 .skip:focus { clip-path: none; }
-.site-header { border-bottom: var(--line); background: var(--white); }
-.header-inner, .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 70px; }
+.site-header { position: sticky; top: 0; z-index: 4; border-bottom: var(--line); background: var(--white); }
+.header-inner, .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: calc(var(--header-height) - 2px); }
 .brand { display: inline-flex; align-items: center; gap: .65rem; font-weight: 950; font-size: 1.28rem; letter-spacing: -.055em; text-decoration: none; white-space: nowrap; }
 .brand-mark { display: block; flex: none; width: 34px; height: 34px; border: var(--line); border-radius: 8px; box-shadow: 2px 2px var(--shadow); }
 nav { display: flex; gap: clamp(.8rem, 3vw, 2.1rem); }
@@ -181,7 +183,6 @@ code { overflow-wrap: anywhere; }
 :root:not([data-theme]) .scan-video { background: #050a07; }
 }
 
-.site-header { position: relative; z-index: 4; }
 .desktop-controls { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2.15rem); }
 .desktop-controls nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .35rem; }
 .theme-switch { color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; }
@@ -207,6 +208,7 @@ code { overflow-wrap: anywhere; }
   .mobile-drop {
     position: absolute; inset-inline-end: 0; inset-block-start: calc(100% - 2px);
     width: min(344px, 100%); border: var(--line); border-radius: 14px;
+    max-height: calc(100dvh - var(--header-height) - .75rem); overflow-y: auto;
     padding: .75rem;
     background: repeating-linear-gradient(135deg, #b6deff, #b6deff 9px, #c6e6ff 9px, #c6e6ff 18px);
     border-color: var(--accent-text);
@@ -252,7 +254,7 @@ code { overflow-wrap: anywhere; }
 /* Use the road as the native document's scrollbar control, not a second scroller. */
 .landing-scrollbar {
   visibility: hidden; position: fixed; z-index: 1; right: 3px;
-  top: min(78px, 18svh); bottom: min(22px, 5svh); width: 38px;
+  top: calc(var(--header-height) + 6px); bottom: min(22px, 5svh); width: 38px;
   touch-action: none; user-select: none; cursor: pointer; border-radius: 12px; -webkit-tap-highlight-color: transparent;
 }
 .landing-scrollbar[data-ready] { visibility: visible; }

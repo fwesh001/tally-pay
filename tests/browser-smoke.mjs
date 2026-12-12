@@ -63,6 +63,10 @@ try {
       (document.scrollingElement.scrollHeight - innerHeight) * fraction), fraction);
     await expectRoad(page, fraction);
   }
+  async function expectStickyHeader(page) {
+    assert.ok(await page.evaluate(() => scrollY > 0));
+    assert.equal((await page.getByRole('banner').boundingBox()).y, 0);
+  }
   const desktopBar = desktop.getByRole('scrollbar', { name: 'Page scroll' });
   await desktopBar.waitFor();
   const artwork = desktop.locator('[data-shuttle-art="campus-bus"]');
@@ -76,6 +80,7 @@ try {
   assert.equal(await desktop.locator('.route-shuttle').evaluate(el => getComputedStyle(el).outlineStyle), 'none');
   assert.equal(await desktop.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), 'none');
   await scrollRoad(desktop, 1);
+  await expectStickyHeader(desktop);
   assert.equal(await desktop.locator('.route-trace').getAttribute('stroke-dashoffset'), '0');
   await scrollRoad(desktop, .4);
   await scrollRoad(desktop, 0);
@@ -185,7 +190,7 @@ try {
   assert.equal(await mobileBar.evaluate(el => getComputedStyle(el).outlineStyle), 'none');
   assert.equal(await rider.locator('.route-shuttle').evaluate(el => getComputedStyle(el).outlineStyle), 'none');
   if (process.env.TALLY_ROAD_SCREENSHOT) await rider.screenshot({ path: process.env.TALLY_ROAD_SCREENSHOT });
-  await scrollRoad(rider, 0);
+  await expectStickyHeader(rider);
   const menuButton = rider.getByRole('button', { name: 'Menu', exact: true });
   const menuNav = rider.getByRole('navigation', { name: 'Mobile navigation' });
   await menuButton.click();
