@@ -99,9 +99,16 @@ p[role=status] { margin-top: .8rem; }
 p[role=status]:empty { margin: 0; }
 .ride-status:not(:empty) { color: var(--muted); font-size: .88rem; margin: -.45rem 0 .8rem; }
 .scan-video { margin-top: 1rem; width: 100%; max-height: 24rem; border-radius: 12px; border: var(--line); background: var(--ink); }
-.scan-valid, .scan-invalid { border: var(--line); border-radius: 10px; padding: .8rem; font-weight: 850; }
-.scan-valid { background: var(--scan-pass-bg); }
-.scan-invalid { background: var(--scan-fail-bg); }
+.scan-result, .payment-pending { border: var(--line); border-radius: 12px; padding: 1rem; margin-top: 1rem; }
+.scan-result-accepted { background: var(--scan-pass-bg); }
+.scan-result-rejected { background: var(--scan-fail-bg); }
+.scan-result h3 { font-size: clamp(1.55rem, 4vw, 2.3rem); line-height: 1.05; }
+.scan-result p, .payment-pending p { margin-top: .45rem; }
+.scan-next, .payment-message { margin-top: .8rem; }
+.payment-pending { background: var(--sky); color: var(--accent-text); }
+.ticket-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; margin-top: .85rem; }
+.ticket-actions .button { padding-inline: .45rem; text-align: center; }
+@media (max-width: 350px) { .ticket-actions { grid-template-columns: 1fr; } }
 .boarding-pass { border: var(--line); border-radius: 12px; padding: 1rem; background: var(--paper); margin-top: 1rem; }
 .boarding-pass p { margin-top: .4rem; }
 code { overflow-wrap: anywhere; }

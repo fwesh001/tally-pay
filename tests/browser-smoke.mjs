@@ -161,6 +161,7 @@ try {
   }
   await routeCheck.close();
 
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
   const rider = await context.newPage();
   await rider.goto(origin);
   await rider.getByRole('heading', { name: 'Your ride. Your ticket.' }).waitFor();
@@ -234,6 +235,10 @@ try {
   await rider.getByRole('button', { name: 'Continue to test checkout' }).click();
   await rider.waitForURL('**/payment/return?reference=*');
   await rider.getByRole('button', { name: 'Check payment status' }).click();
+  await rider.getByRole('heading', { name: 'Payment pending' }).waitFor();
+  await rider.getByText('Don’t pay again yet.', { exact: false }).waitFor();
+  assert.equal(await rider.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
+  await rider.getByRole('button', { name: 'Check again' }).click();
   const showTicket = rider.getByRole('button', { name: 'Show your ticket' });
   await showTicket.waitFor();
   const currentStep = rider.locator('[aria-current="step"]');
@@ -256,6 +261,15 @@ try {
   await qr.waitFor();
   const ticket = await rider.locator('code').textContent();
   assert.match(ticket, /^[a-f0-9-]{36}$/);
+  await rider.getByRole('button', { name: 'Copy ticket ID' }).click();
+  await rider.getByText('Ticket ID copied.', { exact: true }).waitFor();
+  assert.equal(await rider.evaluate(() => navigator.clipboard.readText()), ticket);
+  await rider.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw new Error('Clipboard unavailable'); };
+  });
+  await rider.getByRole('button', { name: 'Copy ticket ID' }).click();
+  assert.equal(await rider.getByRole('textbox', { name: 'Ticket ID' }).inputValue(), ticket);
+
 
   const [download] = await Promise.all([
     rider.waitForEvent('download'), rider.getByRole('link', { name: 'Download ticket', exact: true }).click(),
@@ -321,11 +335,18 @@ try {
   await driver.goto(origin + '/driver');
   await driver.getByLabel('Driver access key').fill(driverKey);
   await driver.getByRole('button', { name: 'Scan QR' }).click();
-  await driver.getByText('Boarding accepted: Demo Stop A → Demo Stop B').waitFor();
+  await driver.getByRole('heading', { name: 'Boarding accepted' }).waitFor();
+  await driver.getByText('Demo Stop A → Demo Stop B', { exact: true }).waitFor();
   assert.equal(await driver.evaluate(() => window.fixtureCameraTrack.readyState), 'ended');
-  await driver.getByLabel('Ticket ID').fill(ticket);
+  await driver.getByRole('button', { name: 'Scan next ticket' }).click();
+  await driver.getByRole('heading', { name: 'Already used' }).waitFor();
+  assert.equal(await driver.evaluate(() => window.fixtureCameraTrack.readyState), 'ended');
+  // Check the expired result through the driver's real manual redemption UI.
+  const expiredId = '00000000-0000-4000-8000-000000000099';
+  await driver.route(origin + '/api/driver/scans', route => route.fulfill({ status: 410, json: { status: 'expired' } }));
+  await driver.getByLabel('Ticket ID').fill(expiredId);
   await driver.getByRole('button', { name: 'Redeem ticket' }).click();
-  await driver.getByText('Already used.', { exact: true }).waitFor();
+  await driver.getByRole('heading', { name: 'Ticket expired' }).waitFor();
   await rider.reload();
   await rider.getByRole('button', { name: 'Check payment status' }).click();
   await rider.getByRole('heading', { name: 'Already used' }).waitFor();

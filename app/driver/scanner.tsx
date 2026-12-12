@@ -2,12 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 
+const rejected = {
+  used: ['Already used', 'This pass has already been redeemed.'],
+  expired: ['Ticket expired', 'Ask the rider for a current ticket.'],
+  invalid: ['Ticket not found', 'Check the ticket ID or scan the rider’s QR again.'],
+} as const;
+
+type Notice = { heading: string; detail?: string; tone: 'waiting' | 'accepted' | 'rejected'; nextScan?: boolean };
+
 export function Scanner() {
   const [key, setKey] = useState('');
   const [ticket, setTicket] = useState('');
   const [camera, setCamera] = useState<'off' | 'starting' | 'on'>('off');
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ message: string; ok?: boolean }>();
+  const [notice, setNotice] = useState<Notice>();
+  const resultHeading = useRef<HTMLHeadingElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const frame = useRef(0);
@@ -31,13 +40,17 @@ export function Scanner() {
     return () => { document.removeEventListener('visibilitychange', stopWhenHidden); releaseCamera(); };
   }, [releaseCamera]);
 
+  useEffect(() => {
+    if (notice && notice.tone !== 'waiting') resultHeading.current?.focus();
+  }, [notice]);
+
   async function redeem(raw: string) {
     if (!keyValid || submitting.current) return;
     submitting.current = true;
     releaseCamera();
     setCamera('off');
     setBusy(true);
-    setNotice({ message: 'Checking ticket…' });
+    setNotice({ tone: 'waiting', heading: 'Checking ticket…' });
     try {
       const response = await fetch('/api/driver/scans', {
         method: 'POST',
@@ -46,14 +59,16 @@ export function Scanner() {
       });
       const result = await response.json();
       if (response.ok && result.status === 'accepted') {
-        setNotice({ ok: true, message: 'Boarding accepted: ' + result.origin + ' → ' + result.destination });
+        setNotice({ tone: 'accepted', heading: 'Boarding accepted', detail: result.origin + ' → ' + result.destination, nextScan: true });
         setTicket('');
       } else {
-        const messages: Record<string, string> = { used: 'Already used.', expired: 'Ticket expired.', invalid: 'No verified ticket found.' };
-        setNotice({ ok: false, message: messages[result.status] ?? result.error ?? 'Could not check the ticket.' });
+        const status: unknown = result.status;
+        const outcome = status === 'used' || status === 'expired' || status === 'invalid' ? rejected[status] : undefined;
+        setNotice({ tone: 'rejected', heading: outcome?.[0] ?? 'Could not check ticket',
+          detail: outcome?.[1] ?? result.error ?? 'Try again in a moment.', nextScan: Boolean(outcome) });
       }
     } catch {
-      setNotice({ ok: false, message: 'Could not reach Tally Pay. Check the connection and try again.' });
+      setNotice({ tone: 'rejected', heading: 'Connection unavailable', detail: 'Could not reach Tally Pay. Check the connection and try again.' });
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -63,7 +78,7 @@ export function Scanner() {
   async function startCamera() {
     if (camera !== 'off' || !keyValid || submitting.current) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      setNotice({ ok: false, message: 'Camera requires HTTPS or localhost. Paste the ticket ID instead.' });
+      setNotice({ tone: 'rejected', heading: 'Camera unavailable', detail: 'Paste the ticket ID to check it manually.' });
       return;
     }
     setNotice(undefined);
@@ -106,7 +121,7 @@ export function Scanner() {
       if (generation.current === run) {
         releaseCamera();
         setCamera('off');
-        setNotice({ ok: false, message: 'Camera unavailable. Check permission or paste the ticket ID.' });
+        setNotice({ tone: 'rejected', heading: 'Camera unavailable', detail: 'Check camera permissions or paste the ticket ID.' });
       }
     }
   }
@@ -128,13 +143,20 @@ export function Scanner() {
       </label>
       <div className="scan-actions">
         <button className="button neutral" disabled={!keyValid || !ticket.trim() || busy} type="submit">Redeem ticket</button>
-        {camera === 'off'
-          ? <button className="button primary" type="button" disabled={!keyValid || busy} onClick={startCamera}>Scan QR</button>
-          : <button className="button neutral" type="button" onClick={() => { releaseCamera(); setCamera('off'); }}>Stop camera</button>}
+        {camera !== 'off'
+          ? <button className="button neutral" type="button" onClick={() => { releaseCamera(); setCamera('off'); }}>Stop camera</button>
+          : !notice?.nextScan && <button className="button primary" type="button" disabled={!keyValid || busy} onClick={startCamera}>Scan QR</button>}
       </div>
     </form>
     <video ref={video} playsInline muted hidden={camera !== 'on'} className="scan-video" aria-label="Scanner camera preview" />
     {camera === 'starting' && <p role="status">Waiting for camera permission…</p>}
-    <p role="status" className={notice?.ok ? 'scan-valid' : notice?.ok === false ? 'scan-invalid' : ''}>{notice?.message}</p>
+    <div role="status" aria-atomic="true">
+      {notice && <div className={'scan-result scan-result-' + notice.tone}>
+        <h3 ref={resultHeading} tabIndex={-1}>{notice.heading}</h3>
+        {notice.detail && <p>{notice.detail}</p>}
+      </div>}
+    </div>
+    {notice?.nextScan && <button className="button primary wide scan-next" type="button" disabled={!keyValid || busy}
+      onClick={() => { setTicket(''); void startCamera(); }}>Scan next ticket</button>}
   </>;
 }

@@ -7,6 +7,8 @@ import { formatExpiry, passHeight, passWidth, renderTicket, type Ticket } from '
 export function VerificationPanel({reference}: {reference?: string}) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [pending, setPending] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>('idle');
   const [ticket, setTicket] = useState<Ticket>();
   const [pass, setPass] = useState('');
   const [showTicket, setShowTicket] = useState(false);
@@ -31,6 +33,7 @@ export function VerificationPanel({reference}: {reference?: string}) {
       const response = await fetch(`/api/payment-attempts/${encodeURIComponent(reference)}/verify`, {method:'POST'});
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not verify.');
+      setPending(result.status === 'pending');
       if (result.status === 'verified' && result.ticket) {
         const next: Ticket = result.ticket;
         const hasExpired = Date.parse(next.expiresAt) <= Date.now();
@@ -40,9 +43,19 @@ export function VerificationPanel({reference}: {reference?: string}) {
         setExpired(hasExpired);
         setTicket(next);
         setMessage('Payment verified.');
-      } else setMessage(result.status === 'pending' ? 'Still pending. Check again in a moment.' : 'Payment not completed. No ticket issued.');
+      } else setMessage(result.status === 'pending' ? '' : 'Payment not completed. No ticket issued.');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not verify.'); }
     finally { setBusy(false); }
+  }
+
+  async function copyTicketId() {
+    if (!ticket) return;
+    try {
+      await navigator.clipboard.writeText(ticket.id);
+      setCopyState('copied');
+    } catch {
+      setCopyState('manual');
+    }
   }
 
   const usable = Boolean(ticket && !ticket.redeemedAt && !expired);
@@ -69,13 +82,28 @@ export function VerificationPanel({reference}: {reference?: string}) {
             Valid until {expires}. Ticket ID: <code>{ticket.id}</code>
           </figcaption>
         </figure>
-        <a className="button primary wide ticket-action" href={pass} download="tally-pay-ticket.png">Download ticket</a>
+        <div className="ticket-actions">
+          <a className="button primary" href={pass} download="tally-pay-ticket.png">Download ticket</a>
+          <button className="button neutral" type="button" onClick={copyTicketId}>Copy ticket ID</button>
+        </div>
+        <p role="status">{copyState === 'copied' ? 'Ticket ID copied.' : copyState === 'manual' ? 'Select the ticket ID below to copy it.' : ''}</p>
+        {copyState === 'manual' && <label>Ticket ID
+          <input readOnly value={ticket.id} onFocus={event => event.target.select()} />
+        </label>}
       </section> : <section className="panel work-panel" aria-labelledby="ticket-title">
         <span className="tag">NOVAC TEST MODE</span>
         <h2 id="ticket-title">{showTicket ? 'Your boarding ticket' : 'Payment status'}</h2>
         {!reference && <Link className="button primary" href="/rider">Go to rider checkout</Link>}
-        {reference && !ticket && <button className="button primary wide" disabled={busy} onClick={verify}>Check payment status</button>}
-        {reference && <p role="status">{message}</p>}
+        {reference && <div role="status" aria-atomic="true">
+          {pending && <div className="payment-pending">
+            <h3>Payment pending</h3>
+            <p>Don’t pay again yet. Give Novac a moment, then check this payment again.</p>
+          </div>}
+          {message && <p className="payment-message">{message}</p>}
+        </div>}
+        {reference && !ticket && <button className="button primary wide ticket-action" disabled={busy} onClick={verify}>
+          {busy ? 'Checking…' : pending ? 'Check again' : 'Check payment status'}
+        </button>}
         {ticket && usable && <button className="button primary wide ticket-action" onClick={() => setShowTicket(true)}>Show your ticket</button>}
         {ticket && !usable && <section className="boarding-pass" aria-label="Test boarding ticket">
           <h3>{ticket.redeemedAt ? 'Already used' : 'Ticket expired'}</h3>
