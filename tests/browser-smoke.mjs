@@ -28,7 +28,9 @@ const origin = 'http://127.0.0.1:' + webPort;
 const driverKey = randomBytes(32).toString('hex');
 let next, browser;
 try {
-  await db.exec(await readFile(new URL('../db/001_init.sql', import.meta.url), 'utf8'));
+  for (const migration of ['001_init.sql', '002_boarding_codes.sql']) {
+    await db.exec(await readFile(new URL('../db/' + migration, import.meta.url), 'utf8'));
+  }
   await socket.start();
   next = spawn(process.execPath, [
     '--import', fileURLToPath(new URL('mock-novac.mjs', import.meta.url)),
@@ -252,7 +254,7 @@ try {
   await showTicket.click();
   assert.match(await currentStep.textContent(), /Show your ticket/);
   assert.match(await rider.locator('figcaption').textContent(), /Demo Stop A → Demo Stop B/);
-  assert.match(await rider.locator('figcaption').textContent(), /Valid until .* (?:AM|PM)\. Ticket ID:/);
+  assert.match(await rider.locator('figcaption').textContent(), /Valid until .* (?:AM|PM)\. Boarding code:/);
   assert.doesNotMatch(await rider.locator('figcaption').textContent(), /single use|WAT/i);
   assert.equal(await rider.getByRole('heading', { name: 'Show your ticket' }).evaluate(el => el === document.activeElement), true);
   assert.equal(await rider.evaluate(widthFits), true);
@@ -264,16 +266,16 @@ try {
   assert.ok((await qr.boundingBox()).x > (await currentStep.boundingBox()).x);
   await rider.setViewportSize({ width: 390, height: 844 });
   await qr.waitFor();
-  const ticket = await rider.locator('code').textContent();
-  assert.match(ticket, /^[a-f0-9-]{36}$/);
-  await rider.getByRole('button', { name: 'Copy ticket ID' }).click();
-  await rider.getByText('Ticket ID copied.', { exact: true }).waitFor();
-  assert.equal(await rider.evaluate(() => navigator.clipboard.readText()), ticket);
+  const boardingCode = await rider.locator('code').textContent();
+  assert.match(boardingCode, /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{3}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{3}$/);
+  await rider.getByRole('button', { name: 'Copy boarding code' }).click();
+  await rider.getByText('Boarding code copied.', { exact: true }).waitFor();
+  assert.equal(await rider.evaluate(() => navigator.clipboard.readText()), boardingCode);
   await rider.evaluate(() => {
     navigator.clipboard.writeText = async () => { throw new Error('Clipboard unavailable'); };
   });
-  await rider.getByRole('button', { name: 'Copy ticket ID' }).click();
-  assert.equal(await rider.getByRole('textbox', { name: 'Ticket ID' }).inputValue(), ticket);
+  await rider.getByRole('button', { name: 'Copy boarding code' }).click();
+  assert.equal(await rider.getByRole('textbox', { name: 'Boarding code' }).inputValue(), boardingCode);
 
 
   const [download] = await Promise.all([
@@ -295,7 +297,10 @@ try {
     ctx.drawImage(image, 0, 0);
     return { pixels: Array.from(ctx.getImageData(0, 0, canvas.width, canvas.height).data), width: canvas.width, height: canvas.height };
   }, qrSource);
-  assert.equal(jsQR(new Uint8ClampedArray(savedImage.pixels), savedImage.width, savedImage.height)?.data, ticket);
+  const ticket = jsQR(new Uint8ClampedArray(savedImage.pixels), savedImage.width, savedImage.height)?.data;
+  assert.match(ticket, /^[a-f0-9-]{36}$/);
+  const savedCode = (await db.query('SELECT code FROM tally_pay.boarding_codes WHERE ticket_id = $1', [ticket])).rows[0].code;
+  assert.equal(savedCode, boardingCode.replace('-', ''));
   const passPixel = (x, y) => savedImage.pixels.slice((y * savedImage.width + x) * 4, (y * savedImage.width + x) * 4 + 4);
   assert.deepEqual(passPixel(70, 592), [37, 51, 44, 255], 'dark road replaces the divider');
   assert.deepEqual(passPixel(320, 599), [206, 250, 121, 255], 'lime shuttle sits on the road');
@@ -339,7 +344,7 @@ try {
   }, qrSource);
   await driver.goto(origin + '/driver');
   const accessKey = driver.getByLabel('Driver access key');
-  const ticketField = driver.getByLabel('Ticket ID');
+  const ticketField = driver.getByLabel('Boarding code or ticket ID');
   await accessKey.fill(driverKey);
   assert.deepEqual(await accessKey.evaluate(input => [input.type, input.form, getComputedStyle(input).getPropertyValue('-webkit-text-security')]), ['text', null, 'disc']);
   assert.equal(await ticketField.evaluate(input => input.form.querySelectorAll('input[type="password"]').length), 0);
@@ -350,8 +355,17 @@ try {
   await driver.getByRole('button', { name: 'Scan next ticket' }).click();
   await driver.getByRole('heading', { name: 'Already used' }).waitFor();
   assert.equal(await driver.evaluate(() => window.fixtureCameraTrack.readyState), 'ended');
-  // Exercise a successful manual submission with Enter, without clearing the session key.
+  // The human-readable code reaches the same redeemed ticket as its QR.
   const scansUrl = origin + '/api/driver/scans';
+  await ticketField.fill(boardingCode.toLowerCase().replace('-', ' '));
+  const [shortCodeResult] = await Promise.all([
+    driver.waitForResponse(response => response.url() === scansUrl && response.request().method() === 'POST'),
+    ticketField.press('Enter'),
+  ]);
+  assert.equal(shortCodeResult.status(), 409);
+  assert.deepEqual(await shortCodeResult.json(), { status: 'used' });
+  await driver.getByRole('heading', { name: 'Already used' }).waitFor();
+  // Exercise a successful manual submission with Enter, without clearing the session key.
   const manualId = '00000000-0000-4000-8000-000000000098';
   await driver.route(scansUrl, route => {
     const request = route.request();
@@ -368,7 +382,7 @@ try {
   // Check the expired result through the driver's real manual redemption UI.
   const expiredId = '00000000-0000-4000-8000-000000000099';
   await driver.route(origin + '/api/driver/scans', route => route.fulfill({ status: 410, json: { status: 'expired' } }));
-  await driver.getByLabel('Ticket ID').fill(expiredId);
+  await driver.getByLabel('Boarding code or ticket ID').fill(expiredId);
   await driver.getByRole('button', { name: 'Redeem ticket' }).click();
   await driver.getByRole('heading', { name: 'Ticket expired' }).waitFor();
   await driver.reload();
@@ -378,7 +392,7 @@ try {
   await rider.getByRole('heading', { name: 'Already used' }).waitFor();
   assert.equal(await rider.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
 
-  console.log('Passed: mocked checkout → Step 3 → downloaded PNG QR → camera redemption → repeat rejection; auth, origin, camera cleanup, system/manual theme, persisted overrides, mobile menu, reversible landing route, reduced motion, and empty/error selector states verified.');
+  console.log('Passed: mocked checkout → Step 3 → downloaded PNG QR → camera redemption → short-code repeat rejection; auth, origin, camera cleanup, system/manual theme, persisted overrides, mobile menu, reversible landing route, reduced motion, and empty/error selector states verified.');
 } finally {
   await browser?.close();
   if (next && next.exitCode === null) {

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { formatExpiry, passHeight, passWidth, renderTicket, type Ticket } from './ticket-image';
+import { boardingLabel, formatExpiry, passHeight, passWidth, renderTicket, type Ticket } from './ticket-image';
 
 export function VerificationPanel({reference}: {reference?: string}) {
   const [busy, setBusy] = useState(false);
@@ -48,10 +48,10 @@ export function VerificationPanel({reference}: {reference?: string}) {
     finally { setBusy(false); }
   }
 
-  async function copyTicketId() {
+  async function copyBoardingDetails() {
     if (!ticket) return;
     try {
-      await navigator.clipboard.writeText(ticket.id);
+      await navigator.clipboard.writeText(boardingLabel(ticket).value);
       setCopyState('copied');
     } catch {
       setCopyState('manual');
@@ -60,6 +60,7 @@ export function VerificationPanel({reference}: {reference?: string}) {
 
   const usable = Boolean(ticket && !ticket.redeemedAt && !expired);
   const expires = ticket ? formatExpiry(ticket.expiresAt) : '';
+  const manual = ticket ? boardingLabel(ticket) : undefined;
 
   return <main id="content" className={'wrap work-page rider-page' + (showTicket && usable ? ' ticket-view' : '')}>
     <Link className="back" href="/rider">Back to rider checkout</Link>
@@ -74,21 +75,21 @@ export function VerificationPanel({reference}: {reference?: string}) {
           <li aria-current={showTicket ? 'step' : undefined}><b>03</b> Show your ticket</li>
         </ol>
       </div>
-      {showTicket && usable && ticket ? <section className="ticket-display" aria-label="Your boarding ticket">
+      {showTicket && usable && ticket && manual ? <section className="ticket-display" aria-label="Your boarding ticket">
         <figure className="ticket-art">
           <picture><img src={pass} width={passWidth} height={passHeight} alt="Boarding ticket QR code" /></picture>
           <figcaption className="ticket-caption">
             Tally Pay test ticket. {ticket.origin} → {ticket.destination}.
-            Valid until {expires}. Ticket ID: <code>{ticket.id}</code>
+            Valid until {expires}. {manual.label}: <code>{manual.value}</code>
           </figcaption>
         </figure>
         <div className="ticket-actions">
           <a className="button primary" href={pass} download="tally-pay-ticket.png">Download ticket</a>
-          <button className="button neutral" type="button" onClick={copyTicketId}>Copy ticket ID</button>
+          <button className="button neutral" type="button" onClick={copyBoardingDetails}>Copy {manual.label.toLowerCase()}</button>
         </div>
-        <p role="status">{copyState === 'copied' ? 'Ticket ID copied.' : copyState === 'manual' ? 'Select the ticket ID below to copy it.' : ''}</p>
-        {copyState === 'manual' && <label>Ticket ID
-          <input readOnly value={ticket.id} onFocus={event => event.target.select()} />
+        <p role="status">{copyState === 'copied' ? manual.label + ' copied.' : copyState === 'manual' ? 'Select the ' + manual.label.toLowerCase() + ' below to copy it.' : ''}</p>
+        {copyState === 'manual' && <label>{manual.label}
+          <input readOnly value={manual.value} onFocus={event => event.target.select()} />
         </label>}
       </section> : <section className="panel work-panel" aria-labelledby="ticket-title">
         <span className="tag">NOVAC TEST MODE</span>

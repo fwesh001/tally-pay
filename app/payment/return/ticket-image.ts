@@ -3,6 +3,7 @@ import logo from '../../icon.png';
 
 export type Ticket = {
   id: string;
+  boardingCode?: string | null;
   expiresAt: string;
   redeemedAt: string | null;
   origin: string;
@@ -11,6 +12,13 @@ export type Ticket = {
 
 export const passWidth = 640;
 export const passHeight = 760;
+
+export function boardingLabel(ticket: Ticket) {
+  const code = ticket.boardingCode;
+  return code
+    ? { label: 'Boarding code', value: code.slice(0, 3) + '-' + code.slice(3) }
+    : { label: 'Ticket ID', value: ticket.id };
+}
 
 export function formatExpiry(expiresAt: string) {
   return new Intl.DateTimeFormat('en-NG', {
@@ -171,9 +179,10 @@ export async function renderTicket(ticket: Ticket) {
   ctx.font = 'bold 23px system-ui, sans-serif';
   ctx.fillText('Valid until ' + formatExpiry(ticket.expiresAt), 38, 640, 564);
   ctx.font = 'bold 18px monospace';
-  ctx.fillText('TICKET ID', 38, 686);
-  ctx.font = '23px monospace';
-  ctx.fillText(ticket.id, 38, 722, 564);
+  const { label, value } = boardingLabel(ticket);
+  ctx.fillText(label.toUpperCase(), 38, 679);
+  ctx.font = ticket.boardingCode ? 'bold 36px monospace' : '23px monospace';
+  ctx.fillText(value, 38, 723, 564);
   ctx.restore();
   ctx.strokeStyle = ink;
   ctx.lineWidth = 4;

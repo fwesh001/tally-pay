@@ -16,7 +16,10 @@ const db: Database = {
 const store = createStore(db);
 const buyer: Buyer = { firstName: 'Demo', lastName: 'Rider', email: 'demo@example.test' };
 const origin = 'http://localhost:3000';
-before(async () => fixture.exec(await readFile(new URL('../db/001_init.sql', import.meta.url), 'utf8')));
+async function migrate(file: string) {
+  await fixture.exec(await readFile(new URL('../db/' + file, import.meta.url), 'utf8'));
+}
+before(async () => migrate('001_init.sql'));
 after(async () => fixture.close());
 
 function demoProvider() {
@@ -35,6 +38,28 @@ function demoProvider() {
   };
   return { provider, captured, calls: () => calls, set: (value: Partial<Verification>) => { changes = value; } };
 }
+
+
+test('the upgrade keeps legacy QR tickets usable and only adds codes to verified tickets', async () => {
+  const service = createPaymentService(store, demoProvider().provider, origin);
+  const token = newBuyerToken();
+  const legacy = await service.start('demo-shuttle', buyer, token);
+  const verified = await service.verify(legacy.reference, token);
+  assert.ok(verified.ticket);
+  assert.equal(verified.ticket.boardingCode, null);
+  assert.deepEqual(await store.redeem('K7M4RX'), { status: 'unavailable' });
+  const redeemedLegacy = await service.start('demo-shuttle', buyer, token);
+  const alreadyPaid = await service.verify(redeemedLegacy.reference, token);
+  assert.equal((await store.redeem(alreadyPaid.ticket!.id)).status, 'accepted');
+
+  await migrate('002_boarding_codes.sql');
+  await migrate('002_boarding_codes.sql');
+  const [first, second] = await Promise.all([service.verify(legacy.reference, token), service.verify(legacy.reference, token)]);
+  assert.equal(first.ticket?.id, verified.ticket.id);
+  assert.match(first.ticket?.boardingCode ?? '', /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/);
+  assert.equal(first.ticket?.boardingCode, second.ticket?.boardingCode);
+  assert.equal((await service.verify(redeemedLegacy.reference, token)).ticket?.boardingCode, null);
+});
 
 test('SQL seed and checkout record the canonical fare, not the browser price', async () => {
   const fake = demoProvider();
@@ -61,6 +86,8 @@ test('same-browser verification issues one ticket, including concurrent retries'
   assert.equal(first.status, 'verified');
   assert.equal(second.status, 'verified');
   assert.equal(first.ticket?.id, second.ticket?.id);
+  assert.match(first.ticket?.boardingCode ?? '', /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/);
+  assert.equal(first.ticket?.boardingCode, second.ticket?.boardingCode);
   assert.ok(first.ticket && new Date(first.ticket.expiresAt).getTime() > Date.now());
   const count = (await fixture.query<{n: number}>('select count(*)::int as n from tally_pay.tickets where payment_reference = $1', [reference])).rows[0].n;
   assert.equal(count, 1);
@@ -142,8 +169,8 @@ test('exactly one scan admits a rider, even when two drivers scan together', asy
   const token = newBuyerToken();
   const { reference } = await service.start('demo-shuttle', buyer, token);
   const paid = await service.verify(reference, token);
-  assert.ok(paid.ticket);
-  const firstTwo = await Promise.all([store.redeem(paid.ticket.id), store.redeem(paid.ticket.id)]);
+  assert.ok(paid.ticket?.boardingCode);
+  const firstTwo = await Promise.all([store.redeem(paid.ticket.id), store.redeem(paid.ticket.boardingCode)]);
   assert.deepEqual(firstTwo.map(result => result.status).sort(), ['accepted', 'used']);
   assert.deepEqual(firstTwo.find(result => result.status === 'accepted'),
     { status: 'accepted', origin: 'Demo Stop A', destination: 'Demo Stop B' });
@@ -165,4 +192,31 @@ test('expired, unknown, and unverified tickets cannot board', async () => {
   assert.deepEqual(await store.redeem(expired), { status: 'expired' });
   assert.equal((await fixture.query<{ redeemed_at: Date | null }>(
     'SELECT redeemed_at FROM tally_pay.tickets WHERE id = $1', [expired])).rows[0].redeemed_at, null);
+});
+
+test('code redemption is single-use and the shared miss limit leaves QR available', async () => {
+  const service = createPaymentService(store, demoProvider().provider, origin);
+  const token = newBuyerToken();
+  const first = await service.start('demo-shuttle', buyer, token);
+  const { ticket } = await service.verify(first.reference, token);
+  assert.ok(ticket?.boardingCode);
+  await assert.rejects(fixture.query('UPDATE tally_pay.boarding_codes SET code = $1 WHERE ticket_id <> $2', [ticket.boardingCode, ticket.id]), { code: '23505' });
+  assert.equal((await store.redeem(ticket.boardingCode)).status, 'accepted');
+  assert.equal((await store.redeem(ticket.id)).status, 'used');
+
+  const second = await service.start('demo-shuttle', buyer, token);
+  const { ticket: qrTicket } = await service.verify(second.reference, token);
+  assert.ok(qrTicket?.boardingCode);
+  assert.notEqual(qrTicket.boardingCode, ticket.boardingCode);
+  await fixture.query("UPDATE tally_pay.boarding_code_guard SET misses = 0, window_started_at = clock_timestamp()");
+  const existingCodes = (await fixture.query<{ code: string }>('SELECT code FROM tally_pay.boarding_codes')).rows;
+  const unheard = ['222222', '333333', '444444', '555555', '666666', '777777', '888888', '999999', 'AAAAAA', 'BBBBBB']
+    .filter(code => !existingCodes.some(row => row.code === code));
+  const attempts = await Promise.all(Array.from({ length: 9 }, () => store.redeem(unheard[0])));
+  assert.equal(attempts.filter(result => result.status === 'invalid').length, 8);
+  assert.equal(attempts.filter(result => result.status === 'throttled').length, 1);
+  assert.equal((await store.redeem(qrTicket.boardingCode)).status, 'throttled');
+  assert.equal((await store.redeem(qrTicket.id)).status, 'accepted');
+  await fixture.query("UPDATE tally_pay.boarding_code_guard SET window_started_at = clock_timestamp() - interval '2 minutes'");
+  assert.equal((await store.redeem(qrTicket.boardingCode)).status, 'used');
 });

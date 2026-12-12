@@ -9,7 +9,7 @@ export async function POST(request: Request) {
     authorizeDriver(request.headers.get('authorization'), process.env.TALLY_DRIVER_KEY);
     const id = parseTicketId(await readSmallJson(request));
     const result = await storeForApp().redeem(id);
-    const statusCodes = { accepted: 200, used: 409, expired: 410, invalid: 404 };
+    const statusCodes = { accepted: 200, used: 409, expired: 410, invalid: 404, throttled: 429, unavailable: 503 };
     return jsonResponse(result, statusCodes[result.status]);
   } catch (error) { return faultResponse(error); }
 }

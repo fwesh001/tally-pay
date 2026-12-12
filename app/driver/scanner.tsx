@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 const rejected = {
   used: ['Already used', 'This pass has already been redeemed.'],
   expired: ['Ticket expired', 'Ask the rider for a current ticket.'],
-  invalid: ['Ticket not found', 'Check the ticket ID or scan the rider’s QR again.'],
+  invalid: ['Ticket not found', 'Check the boarding code or scan the rider’s QR again.'],
 } as const;
 
 type Notice = { heading: string; detail?: string; tone: 'waiting' | 'accepted' | 'rejected'; nextScan?: boolean };
@@ -66,6 +66,9 @@ export function Scanner() {
       if (response.ok && result.status === 'accepted') {
         setNotice({ tone: 'accepted', heading: 'Boarding accepted', detail: result.origin + ' → ' + result.destination, nextScan: true });
         setTicket('');
+      } else if (result.status === 'throttled' || result.status === 'unavailable') {
+        setNotice({ tone: 'rejected', heading: result.status === 'throttled' ? 'Too many incorrect codes' : 'Boarding codes are unavailable',
+          detail: result.status === 'throttled' ? 'Wait a minute or scan the QR instead.' : 'Scan the QR or enter the full ticket ID if shown.' });
       } else {
         const status: unknown = result.status;
         const outcome = status === 'used' || status === 'expired' || status === 'invalid' ? rejected[status] : undefined;
@@ -83,7 +86,7 @@ export function Scanner() {
   async function startCamera() {
     if (camera !== 'off' || !keyValid || submitting.current) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      setNotice({ tone: 'rejected', heading: 'Camera unavailable', detail: 'Paste the ticket ID to check it manually.' });
+      setNotice({ tone: 'rejected', heading: 'Camera unavailable', detail: 'Enter the boarding code to check it manually.' });
       return;
     }
     setNotice(undefined);
@@ -126,7 +129,7 @@ export function Scanner() {
       if (generation.current === run) {
         releaseCamera();
         setCamera('off');
-        setNotice({ tone: 'rejected', heading: 'Camera unavailable', detail: 'Check camera permissions or paste the ticket ID.' });
+        setNotice({ tone: 'rejected', heading: 'Camera unavailable', detail: 'Check camera permissions or enter the boarding code.' });
       }
     }
   }
@@ -144,9 +147,9 @@ export function Scanner() {
         value={key} disabled={canMaskText === null || busy || camera !== 'off'} onChange={event => setKey(event.target.value.trim())} />
     </label>
     <form className="driver-ticket-form" autoComplete="off" onSubmit={submit}>
-      <label>Ticket ID
+      <label>Boarding code or ticket ID
         <input value={ticket} onChange={event => setTicket(event.target.value)} disabled={busy}
-          autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={64} />
+          autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} maxLength={64} />
       </label>
       <div className="scan-actions">
         <button className="button neutral" disabled={!keyValid || !ticket.trim() || busy} type="submit">Redeem ticket</button>

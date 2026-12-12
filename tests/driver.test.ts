@@ -32,3 +32,8 @@ test('QR produced by the rider can be decoded into the UUID accepted by the scan
   assert.equal(parseTicketId({ ticketId: ' ' + id.toUpperCase() + ' ' }), id);
   assert.throws(() => parseTicketId({ ticketId: 'https://example.test/' + id }), { status: 400 });
 });
+
+test('driver accepts spoken-code formats but not ambiguous characters or four digits', () => {
+  for (const input of ['k7m4rx', 'k7M-4rx', ' K7M 4RX ']) assert.equal(parseTicketId({ ticketId: input }), 'K7M4RX');
+  for (const input of ['1234', 'K7O4RX', 'K7M--4RX', 'K7M4R1']) assert.throws(() => parseTicketId({ ticketId: input }), { status: 400 });
+});

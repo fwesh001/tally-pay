@@ -12,12 +12,12 @@ export default function DriverPage() {
         <span className="tag">DRIVER / OPERATORS ONLY</span>
         <h1>Boarding scanner.</h1>
         <p>Check a rider’s QR before they board. Only admit them when the screen says <strong>Boarding accepted</strong>.</p>
-        <div className="driver-tip"><strong>Camera not available?</strong><p>Ask the rider for the ticket ID shown under their QR code.</p></div>
+        <div className="driver-tip"><strong>Camera not available?</strong><p>Ask the rider for the six-character boarding code under their QR. Older tickets may show a full ticket ID instead.</p></div>
       </div>
       <section className="panel work-panel" aria-labelledby="scan-title">
         <span className="tag">TEST TICKETS</span>
         <h2 id="scan-title">Validate a ticket</h2>
-        <p>Enter your driver access key first, then use your camera or the ticket ID.</p>
+        <p>Enter your driver access key first, then scan the QR or enter the boarding code.</p>
         <Scanner />
       </section>
     </div>

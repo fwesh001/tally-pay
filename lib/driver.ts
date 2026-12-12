@@ -17,6 +17,9 @@ export function authorizeDriver(header: string | null, configuredKey: string | u
 export function parseTicketId(body: unknown) {
   const id = body && typeof body === 'object' && 'ticketId' in body && typeof body.ticketId === 'string'
     ? body.ticketId.trim().toLowerCase() : '';
-  if (!uuidPattern.test(id)) throw new PaymentFault(400, 'Enter a valid boarding ticket ID.');
-  return id;
+  if (uuidPattern.test(id)) return id;
+  if (/^[23456789abcdefghjklmnpqrstuvwxyz]{3}[- ]?[23456789abcdefghjklmnpqrstuvwxyz]{3}$/.test(id)) {
+    return id.replace(/[- ]/g, '').toUpperCase();
+  }
+  throw new PaymentFault(400, 'Enter a valid boarding code or ticket ID.');
 }
