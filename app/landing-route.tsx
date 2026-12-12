@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 
-const road = 'M24 28 C24 64 12 68 12 108 S36 146 36 185 S16 231 16 263 S24 288 24 332';
+const road = 'M24 28V332';
 const start = 28 / 360;
 const end = 332 / 360;
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
@@ -10,15 +10,13 @@ const scrollRange = (page: Element) => Math.max(0, page.scrollHeight - page.clie
 
 export function LandingRoute() {
   const rail = useRef<HTMLDivElement>(null);
-  const path = useRef<SVGPathElement>(null);
   const trace = useRef<SVGPathElement>(null);
   const thumb = useRef<HTMLSpanElement>(null);
   const drag = useRef<{ id: number; offset: number } | null>(null);
 
   useEffect(() => {
-    const box = rail.current, route = path.current, trail = trace.current, shuttle = thumb.current;
-    if (!box || !route || !trail || !shuttle) return;
-    const length = route.getTotalLength();
+    const box = rail.current, trail = trace.current, shuttle = thumb.current;
+    if (!box || !trail || !shuttle) return;
     const root = document.documentElement;
     let frame: number | null = null;
 
@@ -30,21 +28,8 @@ export function LandingRoute() {
       root.classList.toggle('landing-scroll-ready', range > 0);
       box.tabIndex = range > 0 ? 0 : -1;
       const progress = page && range ? clamp(page.scrollTop / range) : 0;
-      const y = (start + (end - start) * progress) * 360;
-
-      // Find the position along the road at this vertical coordinate.
-      // The road is monotonic in y, so the thumb tracks the pointer even on curves.
-      let low = 0, high = length;
-      for (let i = 0; i < 12; i++) {
-        const middle = (low + high) / 2;
-        if (route.getPointAtLength(middle).y < y) low = middle;
-        else high = middle;
-      }
-      const distance = progress === 0 ? 0 : progress === 1 ? length : (low + high) / 2;
-      const point = route.getPointAtLength(distance);
-      trail.setAttribute('stroke-dashoffset', String(1 - distance / length));
-      shuttle.style.left = (point.x + 5) / 58 * 100 + '%';
-      shuttle.style.top = y / 360 * 100 + '%';
+      trail.setAttribute('stroke-dashoffset', String(1 - progress));
+      shuttle.style.top = (start + (end - start) * progress) * 100 + '%';
       box.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
     };
 
@@ -121,7 +106,7 @@ export function LandingRoute() {
     onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={stopDrag}
     onPointerCancel={stopDrag} onLostPointerCapture={stopDrag} onKeyDown={onKeyDown}>
     <svg className="landing-route" viewBox="-5 0 58 360" preserveAspectRatio="none" fill="none" aria-hidden="true" focusable="false">
-      <path ref={path} className="route-bed" d={road} vectorEffect="non-scaling-stroke" />
+      <path className="route-bed" d={road} vectorEffect="non-scaling-stroke" />
       <path className="route-marks" d={road} vectorEffect="non-scaling-stroke" />
       <path ref={trace} className="route-trace" d={road} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1} />
     </svg>
