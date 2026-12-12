@@ -27,7 +27,7 @@ One OAU shuttle route and fare. A student pays through Novac, gets one QR ticket
 | --- | --- |
 | `GET /api/routes` | Returns the demo route and fare. |
 | `POST /api/payment-attempts` | Uses the server's fare, records a reference, and returns the Novac checkout URL. |
-| `GET /api/payment-attempts/:reference` | Checks the provider on the server. Returns pending, failed, or a verified ticket. |
+| `POST /api/payment-attempts/:reference/verify` | After the checkout return, checks Novac from the server. Returns pending, failed, or the verified ticket. |
 | `POST /api/driver/scans` | Requires driver access and redeems a valid ticket at most once. |
 
 Issue a ticket only after the Novac reference, requested amount, currency, and payment mode match the recorded transaction. Prevent duplicate ticket creation and make redemption a single database operation. The QR contains an opaque ticket ID, not personal or payment details. Keep provider keys in environment variables and out of Git and WhatsApp. [Novac verification docs](https://developer.novacpayment.com/docs/accept-payment/manage-payment/verify-transaction)
