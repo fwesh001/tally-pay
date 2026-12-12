@@ -93,7 +93,9 @@ h3 { font-size: 1.25rem; font-weight: 850; letter-spacing: -.035em; }
 .progress-list li[aria-current] { background: var(--lime); }
 .progress-list b { margin-right: .6rem; font: 800 .8rem ui-monospace, monospace; }
 .driver-tip { margin-top: 1.4rem; padding: .8rem 1rem; background: var(--sky); border-radius: 12px; border: var(--line); }
-.work-panel form { margin-top: 1rem; }
+.work-panel form, .driver-access-key { margin-top: 1rem; }
+.work-panel .driver-ticket-form { margin-top: 0; }
+.driver-access-key input[type="text"] { -webkit-text-security: disc; }
 .field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
 label { display: block; min-width: 0; font-weight: 750; margin-bottom: .85rem; }
 input, select { display: block; width: 100%; min-width: 0; font: inherit; font-weight: 500; margin-top: .32rem; min-height: 44px; padding: .55rem .65rem; border: var(--line); border-radius: 8px; background: var(--white); color: var(--ink); }

@@ -338,7 +338,11 @@ try {
     };
   }, qrSource);
   await driver.goto(origin + '/driver');
-  await driver.getByLabel('Driver access key').fill(driverKey);
+  const accessKey = driver.getByLabel('Driver access key');
+  const ticketField = driver.getByLabel('Ticket ID');
+  await accessKey.fill(driverKey);
+  assert.deepEqual(await accessKey.evaluate(input => [input.type, input.form, getComputedStyle(input).getPropertyValue('-webkit-text-security')]), ['text', null, 'disc']);
+  assert.equal(await ticketField.evaluate(input => input.form.querySelectorAll('input[type="password"]').length), 0);
   await driver.getByRole('button', { name: 'Scan QR' }).click();
   await driver.getByRole('heading', { name: 'Boarding accepted' }).waitFor();
   await driver.getByText('Demo Stop A → Demo Stop B', { exact: true }).waitFor();
@@ -346,12 +350,29 @@ try {
   await driver.getByRole('button', { name: 'Scan next ticket' }).click();
   await driver.getByRole('heading', { name: 'Already used' }).waitFor();
   assert.equal(await driver.evaluate(() => window.fixtureCameraTrack.readyState), 'ended');
+  // Exercise a successful manual submission with Enter, without clearing the session key.
+  const scansUrl = origin + '/api/driver/scans';
+  const manualId = '00000000-0000-4000-8000-000000000098';
+  await driver.route(scansUrl, route => {
+    const request = route.request();
+    assert.equal(request.headers().authorization === 'Bearer ' + driverKey, true);
+    assert.deepEqual(request.postDataJSON(), { ticketId: manualId });
+    return route.fulfill({ status: 200, json: { status: 'accepted', origin: 'Manual Stop A', destination: 'Manual Stop B' } });
+  });
+  await ticketField.fill(manualId);
+  await ticketField.press('Enter');
+  await driver.getByText('Manual Stop A → Manual Stop B', { exact: true }).waitFor();
+  assert.equal(await ticketField.inputValue(), '');
+  assert.equal(await accessKey.inputValue() === driverKey, true);
+  await driver.unroute(scansUrl);
   // Check the expired result through the driver's real manual redemption UI.
   const expiredId = '00000000-0000-4000-8000-000000000099';
   await driver.route(origin + '/api/driver/scans', route => route.fulfill({ status: 410, json: { status: 'expired' } }));
   await driver.getByLabel('Ticket ID').fill(expiredId);
   await driver.getByRole('button', { name: 'Redeem ticket' }).click();
   await driver.getByRole('heading', { name: 'Ticket expired' }).waitFor();
+  await driver.reload();
+  assert.equal(await accessKey.inputValue(), '');
   await rider.reload();
   await rider.getByRole('button', { name: 'Check payment status' }).click();
   await rider.getByRole('heading', { name: 'Already used' }).waitFor();

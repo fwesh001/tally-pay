@@ -12,6 +12,7 @@ type Notice = { heading: string; detail?: string; tone: 'waiting' | 'accepted' |
 
 export function Scanner() {
   const [key, setKey] = useState('');
+  const [canMaskText, setCanMaskText] = useState<boolean | null>(null);
   const [ticket, setTicket] = useState('');
   const [camera, setCamera] = useState<'off' | 'starting' | 'on'>('off');
   const [busy, setBusy] = useState(false);
@@ -30,6 +31,10 @@ export function Scanner() {
     stream.current?.getTracks().forEach(track => track.stop());
     stream.current = null;
     if (video.current) video.current.srcObject = null;
+  }, []);
+
+  useEffect(() => {
+    setCanMaskText(window.CSS?.supports('-webkit-text-security', 'disc') ?? false);
   }, []);
 
   useEffect(() => {
@@ -132,11 +137,13 @@ export function Scanner() {
   }
 
   return <>
-    <form onSubmit={submit}>
-      <label>Driver access key
-        <input type="password" autoComplete="off" spellCheck={false} maxLength={64}
-          value={key} disabled={busy || camera !== 'off'} onChange={event => setKey(event.target.value.trim())} />
-      </label>
+    {/* The access key is a request token, not a password in the ticket form. */}
+    <label className="driver-access-key">Driver access key
+      <input type={canMaskText === false ? 'password' : 'text'} autoComplete="off"
+        autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={64}
+        value={key} disabled={canMaskText === null || busy || camera !== 'off'} onChange={event => setKey(event.target.value.trim())} />
+    </label>
+    <form className="driver-ticket-form" autoComplete="off" onSubmit={submit}>
       <label>Ticket ID
         <input value={ticket} onChange={event => setTicket(event.target.value)} disabled={busy}
           autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={64} />
