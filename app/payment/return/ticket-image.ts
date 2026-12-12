@@ -25,43 +25,62 @@ async function loadImage(src: string) {
   return image;
 }
 
-function drawShuttleRoad(ctx: CanvasRenderingContext2D, y: number) {
-  ctx.save();
-  ctx.translate(passWidth / 2, y);
+const roadY = 598;
 
-  // Keep the whole divider below the QR so its white margin stays clean.
-  ctx.save();
-  // Uneven chips at the margins, softened so the road dissolves into the paper.
-  const chipped: [number, number][] = [
-    [-256, -9], [256, -9], [270, -7], [278, -9], [287, -5], [304, -5],
-    [295, -1], [309, 1], [296, 4], [300, 7], [282, 7], [273, 9],
-    [-257, 9], [-270, 7], [-283, 9], [-291, 5], [-305, 6], [-296, 2],
-    [-309, -1], [-296, -3], [-301, -7], [-284, -6], [-274, -9],
-  ];
-  ctx.beginPath();
-  ctx.moveTo(...chipped[0]);
-  for (const [x, edgeY] of chipped.slice(1)) ctx.lineTo(x, edgeY);
-  ctx.closePath();
-  ctx.clip();
+function boardingPassOutline() {
+  const outline = new Path2D();
+  const left = 2, right = passWidth - 2;
+  outline.moveTo(left, 2);
+  outline.lineTo(right, 2);
+  outline.lineTo(right, roadY - 24);
+  outline.lineTo(right - 9, roadY - 18);
+  outline.lineTo(right - 14, roadY - 18);
+  outline.lineTo(right - 18, roadY - 10);
+  outline.lineTo(right - 32, roadY - 3);
+  outline.lineTo(right - 27, roadY + 3);
+  outline.lineTo(right - 24, roadY + 12);
+  outline.lineTo(right - 9, roadY + 17);
+  outline.lineTo(right, roadY + 25);
+  outline.lineTo(right, passHeight - 2);
+  outline.lineTo(left, passHeight - 2);
+  outline.lineTo(left, roadY + 26);
+  outline.lineTo(left + 9, roadY + 18);
+  outline.lineTo(left + 24, roadY + 14);
+  outline.lineTo(left + 25, roadY + 7);
+  outline.lineTo(left + 33, roadY);
+  outline.lineTo(left + 27, roadY - 8);
+  outline.lineTo(left + 17, roadY - 10);
+  outline.lineTo(left + 10, roadY - 19);
+  outline.lineTo(left, roadY - 24);
+  outline.closePath();
+  return outline;
+}
 
-  const edgeFade = (color: string) => {
-    const gradient = ctx.createLinearGradient(-passWidth / 2, 0, passWidth / 2, 0);
-    gradient.addColorStop(0, color + '00');
-    gradient.addColorStop(.10, color);
-    gradient.addColorStop(.90, color);
-    gradient.addColorStop(1, color + '00');
-    return gradient;
-  };
-  ctx.fillStyle = edgeFade('#25332c');
+function drawShuttleRoad(ctx: CanvasRenderingContext2D) {
+  ctx.save();
+  ctx.translate(passWidth / 2, roadY);
+
+  // The pass outline trims the road at the two chipped card edges.
+  const asphalt = ctx.createLinearGradient(-passWidth / 2, 0, passWidth / 2, 0);
+  asphalt.addColorStop(.04, '#15251d');
+  asphalt.addColorStop(.10, '#25332c');
+  asphalt.addColorStop(.90, '#25332c');
+  asphalt.addColorStop(.96, '#15251d');
+  ctx.fillStyle = asphalt;
   ctx.fillRect(-passWidth / 2, -9, passWidth, 18);
-  ctx.strokeStyle = edgeFade('#f8f5e8');
+  const markings = ctx.createLinearGradient(-passWidth / 2, 0, passWidth / 2, 0);
+  markings.addColorStop(.05, '#f8f5e800');
+  markings.addColorStop(.14, '#f8f5e8');
+  markings.addColorStop(.86, '#f8f5e8');
+  markings.addColorStop(.95, '#f8f5e800');
+  ctx.strokeStyle = markings;
   ctx.lineWidth = 2;
   ctx.setLineDash([12, 10]);
   ctx.beginPath();
-  ctx.moveTo(-passWidth / 2 + 14, 0);
-  ctx.lineTo(passWidth / 2 - 14, 0);
+  ctx.moveTo(-passWidth / 2, 0);
+  ctx.lineTo(passWidth / 2, 0);
   ctx.stroke();
-  ctx.restore();
+  ctx.setLineDash([]);
 
   ctx.fillStyle = '#cefa79';
   ctx.strokeStyle = '#15251d';
@@ -118,6 +137,9 @@ export async function renderTicket(ticket: Ticket) {
   const ink = '#15251d';
   const paper = '#f8f5e8';
   const lime = '#cefa79';
+  const outline = boardingPassOutline();
+  ctx.save();
+  ctx.clip(outline);
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, passWidth, passHeight);
   ctx.fillStyle = ink;
@@ -141,7 +163,7 @@ export async function renderTicket(ticket: Ticket) {
   ctx.fillText(ticket.origin + ' → ' + ticket.destination, 38, 163, 564);
 
   ctx.drawImage(qr, Math.floor((passWidth - qr.width) / 2), 204);
-  drawShuttleRoad(ctx, 598);
+  drawShuttleRoad(ctx);
 
   ctx.fillStyle = ink;
   ctx.font = 'bold 23px system-ui, sans-serif';
@@ -150,7 +172,10 @@ export async function renderTicket(ticket: Ticket) {
   ctx.fillText('SINGLE USE  /  TICKET ID', 38, 686);
   ctx.font = '23px monospace';
   ctx.fillText(ticket.id, 38, 722, 564);
+  ctx.restore();
+  ctx.strokeStyle = ink;
   ctx.lineWidth = 4;
-  ctx.strokeRect(2, 2, passWidth - 4, passHeight - 4);
+  ctx.lineJoin = 'round';
+  ctx.stroke(outline);
   return canvas.toDataURL('image/png');
 }
