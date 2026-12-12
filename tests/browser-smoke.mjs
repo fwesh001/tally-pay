@@ -67,8 +67,9 @@ try {
   await desktop.reload();
   await desktop.locator('html[data-theme="dark"]').waitFor({ state: 'attached' });
   await desktop.getByRole('switch', { name: 'Dark mode', checked: true }).waitFor();
-  await desktop.getByRole('button', { name: 'Use system theme' }).click();
-  await desktop.locator('html:not([data-theme])').waitFor({ state: 'attached' });
+  assert.equal(await desktop.getByRole('button', { name: 'Use system theme' }).count(), 0);
+  await desktop.getByRole('switch', { name: 'Dark mode', checked: true }).click();
+  await desktop.locator('html[data-theme="light"]').waitFor({ state: 'attached' });
   assert.equal((await desktop.evaluate(palette))[0], 'light');
   if (process.env.TALLY_SCREENSHOT_PATH) await desktop.screenshot({ path: process.env.TALLY_SCREENSHOT_PATH, fullPage: true });
   await desktop.close();
@@ -110,8 +111,15 @@ try {
   await rider.getByRole('switch', { name: 'Dark mode' }).click();
   await rider.locator('html[data-theme="light"]').waitFor({ state: 'attached' });
   assert.equal((await rider.evaluate(palette))[0], 'light');
-  await rider.getByRole('button', { name: 'Use system theme' }).click();
-  await rider.locator('html:not([data-theme])').waitFor({ state: 'attached' });
+  assert.equal(await rider.getByRole('button', { name: 'Use system theme' }).count(), 0);
+  assert.equal(await rider.getByText('ON THE MOVE', { exact: true }).count(), 0);
+  assert.equal(await rider.getByText('Theme', { exact: true }).count(), 1);
+  for (const link of ['Home', 'Rider', 'Driver']) {
+    assert.equal(await menuNav.getByRole('link', { name: link, exact: true }).locator('svg[focusable="false"]').count(), 1);
+  }
+  assert.match(await rider.locator('#mobile-navigation').evaluate(el => getComputedStyle(el).backgroundImage), /repeating-linear-gradient/);
+  await rider.getByRole('switch', { name: 'Dark mode' }).click();
+  await rider.locator('html[data-theme="dark"]').waitFor({ state: 'attached' });
   assert.equal((await rider.evaluate(palette))[0], 'dark');
   await rider.keyboard.press('Escape');
   await menuNav.waitFor({ state: 'hidden' });

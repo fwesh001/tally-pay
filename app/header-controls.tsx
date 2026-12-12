@@ -13,11 +13,8 @@ function savedPreference(): Preference {
   return setting === 'dark' || setting === 'light' ? setting : 'system';
 }
 
-function ThemeControls({ dark, automatic, toggle, reset }: {
-  dark: boolean; automatic: boolean; toggle: () => void; reset: () => void;
-}) {
-  return <div className="theme-controls" role="group" aria-label="Appearance">
-    <button className="theme-switch" type="button" role="switch" aria-checked={dark} aria-label="Dark mode" onClick={toggle}>
+function ThemeSwitch({ dark, toggle }: { dark: boolean; toggle: () => void }) {
+  return <button className="theme-switch" type="button" role="switch" aria-checked={dark} aria-label="Dark mode" onClick={toggle}>
       <span className="theme-knob" aria-hidden="true" />
       <svg className="theme-light-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
         <circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
@@ -25,9 +22,18 @@ function ThemeControls({ dark, automatic, toggle, reset }: {
       <svg className="theme-dark-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M20.6 15a8.6 8.6 0 0 1-11.6-11.6A8.7 8.7 0 1 0 20.6 15Z" />
       </svg>
-    </button>
-    <button className="theme-auto" type="button" aria-label="Use system theme" aria-pressed={automatic} onClick={reset}>Auto</button>
-  </div>;
+    </button>;
+}
+
+function NavIcon({ kind }: { kind: 'home' | 'ticket' | 'scan' }) {
+  return <span className={'drop-icon drop-icon-' + kind} aria-hidden="true">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+      {kind === 'home' && <path d="m3 11 9-7 9 7M5.5 9.5V20h13V9.5M10 20v-6h4v6" />}
+      {kind === 'ticket' && <path d="M9 6v2m0 3v2m0 3v2M4 6h16v3a3 3 0 0 0 0 6v3H4v-3a3 3 0 0 0 0-6zM13 10h3m-3 4h3" />}
+      {kind === 'scan' && <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M8 8h3v3H8zm5 5h3v3h-3zm1-5h2m-8 8h2" />}
+    </svg>
+  </span>;
 }
 
 export function HeaderControls() {
@@ -77,16 +83,13 @@ export function HeaderControls() {
   }, [open]);
 
   const dark = preference === 'dark' || (preference === 'system' && systemDark);
-  function choose(next: Preference) {
-    if (next === 'system') delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = next;
+  function toggleTheme() {
+    const next = dark ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
     setPreference(next);
-    try {
-      if (next === 'system') localStorage.removeItem(THEME_KEY);
-      else localStorage.setItem(THEME_KEY, next);
-    } catch { /* switching still works for the current page */ }
+    try { localStorage.setItem(THEME_KEY, next); }
+    catch { /* switching still works for the current page */ }
   }
-  const theme = { dark, automatic: preference === 'system', toggle: () => choose(dark ? 'light' : 'dark'), reset: () => choose('system') };
   const rider = pathname === '/rider' || pathname.startsWith('/payment/');
   const driver = pathname === '/driver';
   return <>
@@ -95,7 +98,7 @@ export function HeaderControls() {
         <Link href="/rider" aria-current={rider ? 'page' : undefined}>Rider</Link>
         <Link href="/driver" aria-current={driver ? 'page' : undefined}>Driver</Link>
       </nav>
-      <ThemeControls {...theme} />
+      <ThemeSwitch dark={dark} toggle={toggleTheme} />
     </div>
     <div className="mobile-controls" ref={mobile}>
       <button ref={trigger} className="button neutral menu-trigger" type="button" aria-expanded={open}
@@ -105,13 +108,12 @@ export function HeaderControls() {
         </svg>
       </button>
       <div className="mobile-drop" id="mobile-navigation" hidden={!open}>
-        <div className="mobile-drop-banner"><span>ON THE MOVE</span><span aria-hidden="true">01 / TP</span></div>
         <nav aria-label="Mobile navigation">
-          <Link className="drop-link" href="/" aria-current={pathname === '/' ? 'page' : undefined} onClick={() => setOpen(false)}><span className="drop-index" aria-hidden="true">00</span>Home</Link>
-          <Link className="drop-link" href="/rider" aria-current={rider ? 'page' : undefined} onClick={() => setOpen(false)}><span className="drop-index" aria-hidden="true">01</span>Rider</Link>
-          <Link className="drop-link" href="/driver" aria-current={driver ? 'page' : undefined} onClick={() => setOpen(false)}><span className="drop-index" aria-hidden="true">02</span>Driver</Link>
+          <Link className="drop-link" href="/" aria-current={pathname === '/' ? 'page' : undefined} onClick={() => setOpen(false)}><NavIcon kind="home" />Home</Link>
+          <Link className="drop-link" href="/rider" aria-current={rider ? 'page' : undefined} onClick={() => setOpen(false)}><NavIcon kind="ticket" />Rider</Link>
+          <Link className="drop-link" href="/driver" aria-current={driver ? 'page' : undefined} onClick={() => setOpen(false)}><NavIcon kind="scan" />Driver</Link>
         </nav>
-        <div className="drop-footer"><span>Appearance</span><ThemeControls {...theme} /></div>
+        <div className="drop-footer"><span>Theme</span><ThemeSwitch dark={dark} toggle={toggleTheme} /></div>
       </div>
     </div>
   </>;
