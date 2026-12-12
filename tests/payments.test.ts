@@ -1,0 +1,137 @@
+import { readFile } from 'node:fs/promises';
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { PGlite } from '@electric-sql/pglite';
+import { createNovacClient, ProviderError, type Buyer, type PaymentProvider, type Verification } from '../lib/novac';
+import { createPaymentService, newBuyerToken, parseCheckoutBody, PaymentFault } from '../lib/payments';
+import { createStore, type Database } from '../lib/store';
+
+const fixture = new PGlite();
+const db: Database = {
+  rows: async (query, params) => (await fixture.query(query, params)).rows as never[],
+  transaction: run => fixture.transaction(tx => run({
+    rows: async (query, params) => (await tx.query(query, params)).rows as never[],
+  })),
+};
+const store = createStore(db);
+const buyer: Buyer = { firstName: 'Demo', lastName: 'Rider', email: 'demo@example.test' };
+const origin = 'http://localhost:3000';
+before(async () => fixture.exec(await readFile(new URL('../db/001_init.sql', import.meta.url), 'utf8')));
+after(async () => fixture.close());
+
+function demoProvider() {
+  const captured: Parameters<PaymentProvider['checkout']>[0][] = [];
+  let calls = 0;
+  let changes: Partial<Verification> = {};
+  const provider: PaymentProvider = {
+    async checkout(input) {
+      captured.push(input);
+      return 'https://checkout.novacpayment.com/pay/fixture';
+    },
+    async verify(reference) {
+      calls++;
+      return { status: 'successful', reference, fareMinor: 20000, currency: 'NGN', domain: 'test', ...changes };
+    },
+  };
+  return { provider, captured, calls: () => calls, set: (value: Partial<Verification>) => { changes = value; } };
+}
+
+test('SQL seed and checkout record the canonical fare, not the browser price', async () => {
+  const fake = demoProvider();
+  const service = createPaymentService(store, fake.provider, origin);
+  const { routeId, buyer: cleanBuyer } = parseCheckoutBody({ routeId: 'demo-shuttle', buyer, fareMinor: 1 });
+  const order = await service.start(routeId, cleanBuyer, newBuyerToken());
+  const [route] = await store.routes();
+  assert.equal(route.isDemo, true);
+  assert.equal(order.fareMinor, route.fareMinor);
+  assert.equal(fake.captured[0].fareMinor, 20000);
+  assert.equal(fake.captured[0].returnUrl, origin + '/payment/return');
+  assert.match(order.reference, /^tp[a-f0-9]{32}$/);
+  assert.equal((await fixture.query<{n: number}>('select count(*)::int as n from tally_pay.tickets where payment_reference = $1', [order.reference])).rows[0].n, 0);
+});
+
+test('same-browser verification issues one ticket, including concurrent retries', async () => {
+  const fake = demoProvider();
+  const service = createPaymentService(store, fake.provider, origin);
+  const token = newBuyerToken();
+  const { reference } = await service.start('demo-shuttle', buyer, token);
+  await assert.rejects(service.verify(reference, newBuyerToken()), { status: 404 });
+  assert.equal(fake.calls(), 0);
+  const [first, second] = await Promise.all([service.verify(reference, token), service.verify(reference, token)]);
+  assert.equal(first.status, 'verified');
+  assert.equal(second.status, 'verified');
+  assert.equal(first.ticket?.id, second.ticket?.id);
+  assert.ok(first.ticket && new Date(first.ticket.expiresAt).getTime() > Date.now());
+  const count = (await fixture.query<{n: number}>('select count(*)::int as n from tally_pay.tickets where payment_reference = $1', [reference])).rows[0].n;
+  assert.equal(count, 1);
+  const retries = fake.calls();
+  assert.equal((await service.verify(reference, token)).ticket?.id, first.ticket.id);
+  assert.equal(fake.calls(), retries);
+});
+
+test('pending and failed payments do not issue tickets; a later verified payment can pass', async () => {
+  const fake = demoProvider();
+  const service = createPaymentService(store, fake.provider, origin);
+  const token = newBuyerToken();
+  const { reference } = await service.start('demo-shuttle', buyer, token);
+  for (const [providerStatus, planned] of [['verification_pending','pending'], ['failed','failed']]) {
+    fake.set({status: providerStatus});
+    assert.deepEqual(await service.verify(reference, token), {status: planned});
+  }
+  fake.set({status: 'successful'});
+  assert.equal((await service.verify(reference, token)).status, 'verified');
+});
+
+test('reference, amount, currency and test mode must all match before issuance', async () => {
+  const fake = demoProvider();
+  const service = createPaymentService(store, fake.provider, origin);
+  const token = newBuyerToken();
+  const { reference } = await service.start('demo-shuttle', buyer, token);
+  for (const mismatch of [{ reference: 'unrelated-reference' }, { fareMinor: 19999 }, { currency: 'USD' }, { domain: 'live' }]) {
+    fake.set(mismatch);
+    await assert.rejects(service.verify(reference, token), { status: 409 });
+  }
+  const count = (await fixture.query<{n: number}>('select count(*)::int as n from tally_pay.tickets where payment_reference = $1', [reference])).rows[0].n;
+  assert.equal(count, 0);
+});
+
+test('reject incomplete buyer and unavailable route before contacting the provider', async () => {
+  assert.throws(() => parseCheckoutBody({ routeId: 'demo-shuttle', buyer: {} }), PaymentFault);
+  const fake = demoProvider();
+  const service = createPaymentService(store, fake.provider, origin);
+  await assert.rejects(service.start('missing-route', buyer, newBuyerToken()), { status: 404 });
+  assert.equal(fake.captured.length, 0);
+});
+
+test('Novac adapter sends documented requests and uses requested amount instead of charged amount', async () => {
+  const seen: Array<{ url: string; init?: RequestInit }> = [];
+  const reference = 'tp' + '0'.repeat(32);
+  const send: typeof fetch = async (url, init) => {
+    seen.push({ url: String(url), init });
+    return Response.json({status:true,data: init?.method === 'POST' ? {
+      transactionReference: reference, paymentRedirectUrl: 'https://checkout.novacpayment.com/pay/fixture',
+    } : {
+      transactionReference: reference, status: 'successful', amount: '200.00', chargedAmount: '205.25',
+      domain: 'test', currency: 'NGN',
+    }});
+  };
+  const client = createNovacClient({ publicKey: 'nc_testpk_fixture', secretKey: 'nc_testsk_fixture' }, send);
+  assert.match(await client.checkout({ buyer, reference, fareMinor: 20000, currency: 'NGN', returnUrl: origin + '/payment/return' }), /^https:\/\/checkout\.novacpayment\.com\//);
+  assert.equal(JSON.parse(String(seen[0].init?.body)).amount, 200);
+  assert.equal(new Headers(seen[0].init?.headers).get('authorization'), 'nc_testpk_fixture');
+  assert.equal(seen[0].url, 'https://api.novacpayment.com/api/v1/initiate');
+  assert.equal((await client.verify(reference)).fareMinor, 20000);
+  assert.equal(new Headers(seen[1].init?.headers).get('authorization'), 'nc_testsk_fixture');
+  assert.equal(seen[1].url, `https://api.novacpayment.com/api/v1/checkout/${reference}/verify`);
+  assert.throws(() => createNovacClient({ publicKey: 'nc_livepk_fixture', secretKey: 'nc_livesk_fixture' }, send), ProviderError);
+});
+
+test('a provider availability failure does not issue a ticket', async () => {
+  const fake = demoProvider();
+  const service = createPaymentService(store, {...fake.provider, verify: async () => { throw new ProviderError(); }}, origin);
+  const token = newBuyerToken();
+  const { reference } = await service.start('demo-shuttle', buyer, token);
+  await assert.rejects(service.verify(reference, token), ProviderError);
+  const count = (await fixture.query<{n: number}>('select count(*)::int as n from tally_pay.tickets where payment_reference = $1', [reference])).rows[0].n;
+  assert.equal(count, 0);
+});

@@ -1,0 +1,13 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; color: #f1f6ea; background: #071a13; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: clamp(1rem, 4vw, 3rem); }
+main { margin: 0 auto; max-width: 36rem; }
+a { color: #c1fb66; }
+label, input, select { display: block; width: 100%; }
+label { margin: .8rem 0; }
+input, select, button { font: inherit; min-height: 2.65rem; padding: .5rem .7rem; border-radius: .6rem; }
+input, select { margin-top: .3rem; border: 1px solid #557365; background: #102c22; color: inherit; }
+button { border: 0; background: #c1fb66; color: #071a13; font-weight: 700; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+small { color: #c8d9cc; }
+code { overflow-wrap: anywhere; }

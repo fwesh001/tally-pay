@@ -155,3 +155,7 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Tally Pay generated type files
+next-env.d.ts
+*.tsbuildinfo
