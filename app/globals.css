@@ -96,6 +96,27 @@ h3 { font-size: 1.25rem; font-weight: 850; letter-spacing: -.035em; }
 .work-panel form, .driver-access-key { margin-top: 1rem; }
 .work-panel .driver-ticket-form { margin-top: 0; }
 .driver-access-key input[type="text"] { -webkit-text-security: disc; }
+.boarding-code-label { margin-bottom: .35rem; }
+.boarding-code-entry { position: relative; display: block; max-width: 23rem; margin-top: .4rem; }
+.boarding-code-entry input {
+  position: absolute; z-index: 1; inset: 0; height: 100%; margin: 0; padding: 0 .35rem;
+  border: 0; outline: none; background: transparent; color: transparent; caret-color: transparent;
+  font: 700 1.25rem ui-monospace, monospace; letter-spacing: 1.1em; forced-color-adjust: none;
+}
+.boarding-code-entry input::selection { background: transparent; color: transparent; }
+.boarding-code-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(.28rem, 1.5vw, .6rem); pointer-events: none; }
+.boarding-code-slot {
+  display: grid; place-items: center; min-height: 3rem; background: var(--white); color: var(--ink);
+  border: var(--line); border-radius: 8px; font: 800 clamp(1.05rem, 4vw, 1.45rem) ui-monospace, monospace;
+}
+.boarding-code-entry:has(input:disabled) .boarding-code-slots { opacity: .65; }
+.boarding-code-entry:focus-within .boarding-code-slot[data-active] { outline: 2px solid var(--focus); outline-offset: 1px; }
+.boarding-code-hint { color: var(--muted); font-size: .86rem; }
+.scan-entry-switch {
+  display: block; min-height: 2.75rem; text-align: left; padding: .3rem 0; border: 0; background: transparent;
+  color: var(--ink); font: inherit; font-size: .88rem; font-weight: 750; text-decoration: underline; cursor: pointer;
+}
+.scan-entry-switch:disabled { opacity: .55; cursor: default; }
 .field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
 label { display: block; min-width: 0; font-weight: 750; margin-bottom: .85rem; }
 input, select { display: block; width: 100%; min-width: 0; font: inherit; font-weight: 500; margin-top: .32rem; min-height: 44px; padding: .55rem .65rem; border: var(--line); border-radius: 8px; background: var(--white); color: var(--ink); }

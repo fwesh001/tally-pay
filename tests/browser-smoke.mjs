@@ -344,10 +344,26 @@ try {
   }, qrSource);
   await driver.goto(origin + '/driver');
   const accessKey = driver.getByLabel('Driver access key');
-  const ticketField = driver.getByLabel('Boarding code or ticket ID');
+  const codeField = driver.getByRole('textbox', { name: 'Boarding code', exact: true });
+  const fullIdField = driver.getByRole('textbox', { name: 'Full ticket ID', exact: true });
+  const slots = driver.locator('.boarding-code-slot');
+  const redeemButton = driver.getByRole('button', { name: 'Redeem ticket' });
   await accessKey.fill(driverKey);
   assert.deepEqual(await accessKey.evaluate(input => [input.type, input.form, getComputedStyle(input).getPropertyValue('-webkit-text-security')]), ['text', null, 'disc']);
-  assert.equal(await ticketField.evaluate(input => input.form.querySelectorAll('input[type="password"]').length), 0);
+  assert.equal(await codeField.evaluate(input => input.form.querySelectorAll('input[type="password"]').length), 0);
+  assert.equal(await slots.count(), 6);
+  await driver.setViewportSize({ width: 320, height: 700 });
+  assert.equal(await driver.evaluate(widthFits), true);
+  const leftSlot = await slots.first().boundingBox();
+  const rightSlot = await slots.last().boundingBox();
+  assert.ok(rightSlot.x > leftSlot.x && rightSlot.x + rightSlot.width <= 320);
+  await codeField.pressSequentially('k7m');
+  assert.deepEqual(await slots.allTextContents(), ['K', '7', 'M', '', '', '']);
+  assert.equal(await redeemButton.isEnabled(), false);
+  await codeField.press('Backspace');
+  assert.equal(await codeField.inputValue(), 'K7');
+  await codeField.fill('');
+  await driver.setViewportSize({ width: 390, height: 844 });
   await driver.getByRole('button', { name: 'Scan QR' }).click();
   await driver.getByRole('heading', { name: 'Boarding accepted' }).waitFor();
   await driver.getByText('Demo Stop A → Demo Stop B', { exact: true }).waitFor();
@@ -357,10 +373,22 @@ try {
   assert.equal(await driver.evaluate(() => window.fixtureCameraTrack.readyState), 'ended');
   // The human-readable code reaches the same redeemed ticket as its QR.
   const scansUrl = origin + '/api/driver/scans';
-  await ticketField.fill(boardingCode.toLowerCase().replace('-', ' '));
+  const plainCode = boardingCode.replace('-', '');
+  const pasteInto = (field, value) => field.evaluate((input, text) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', text);
+    input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  }, value);
+  await pasteInto(codeField, boardingCode.toLowerCase().replace('-', ' '));
+  assert.equal(await codeField.inputValue(), plainCode);
+  assert.deepEqual(await slots.allTextContents(), plainCode.split(''));
+  if (process.env.TALLY_DRIVER_SCREENSHOT) {
+    await codeField.scrollIntoViewIfNeeded();
+    await driver.locator('.driver-ticket-form').screenshot({ path: process.env.TALLY_DRIVER_SCREENSHOT });
+  }
   const [shortCodeResult] = await Promise.all([
     driver.waitForResponse(response => response.url() === scansUrl && response.request().method() === 'POST'),
-    ticketField.press('Enter'),
+    codeField.press('Enter'),
   ]);
   assert.equal(shortCodeResult.status(), 409);
   assert.deepEqual(await shortCodeResult.json(), { status: 'used' });
@@ -373,18 +401,23 @@ try {
     assert.deepEqual(request.postDataJSON(), { ticketId: manualId });
     return route.fulfill({ status: 200, json: { status: 'accepted', origin: 'Manual Stop A', destination: 'Manual Stop B' } });
   });
-  await ticketField.fill(manualId);
-  await ticketField.press('Enter');
+  await pasteInto(codeField, manualId);
+  assert.equal(await fullIdField.inputValue(), manualId);
+  await fullIdField.press('Enter');
   await driver.getByText('Manual Stop A → Manual Stop B', { exact: true }).waitFor();
-  assert.equal(await ticketField.inputValue(), '');
+  assert.equal(await fullIdField.inputValue(), '');
   assert.equal(await accessKey.inputValue() === driverKey, true);
   await driver.unroute(scansUrl);
   // Check the expired result through the driver's real manual redemption UI.
   const expiredId = '00000000-0000-4000-8000-000000000099';
   await driver.route(origin + '/api/driver/scans', route => route.fulfill({ status: 410, json: { status: 'expired' } }));
-  await driver.getByLabel('Boarding code or ticket ID').fill(expiredId);
+  await fullIdField.fill(expiredId);
   await driver.getByRole('button', { name: 'Redeem ticket' }).click();
   await driver.getByRole('heading', { name: 'Ticket expired' }).waitFor();
+  await driver.getByRole('button', { name: 'Use boarding code instead' }).click();
+  assert.equal(await codeField.inputValue(), '');
+  await driver.getByRole('button', { name: 'Use full ticket ID instead' }).click();
+  assert.equal(await fullIdField.inputValue(), '');
   await driver.reload();
   assert.equal(await accessKey.inputValue(), '');
   await rider.reload();
