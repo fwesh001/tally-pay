@@ -85,7 +85,7 @@ export function VerificationPanel({reference}: {reference?: string}) {
         </figure>
         <div className="ticket-actions">
           <a className="button primary" href={pass} download="tally-pay-ticket.png">Download ticket</a>
-          <button className="button neutral" type="button" onClick={copyBoardingDetails}>Copy {manual.label.toLowerCase()}</button>
+          <button className="button neutral" type="button" onClick={copyBoardingDetails}>{ticket.boardingCode ? 'Copy code' : 'Copy ticket ID'}</button>
         </div>
         <p role="status">{copyState === 'copied' ? manual.label + ' copied.' : copyState === 'manual' ? 'Select the ' + manual.label.toLowerCase() + ' below to copy it.' : ''}</p>
         {copyState === 'manual' && <label>{manual.label}

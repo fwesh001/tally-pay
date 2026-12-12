@@ -268,13 +268,13 @@ try {
   await qr.waitFor();
   const boardingCode = await rider.locator('code').textContent();
   assert.match(boardingCode, /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{3}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{3}$/);
-  await rider.getByRole('button', { name: 'Copy boarding code' }).click();
+  await rider.getByRole('button', { name: 'Copy code' }).click();
   await rider.getByText('Boarding code copied.', { exact: true }).waitFor();
   assert.equal(await rider.evaluate(() => navigator.clipboard.readText()), boardingCode);
   await rider.evaluate(() => {
     navigator.clipboard.writeText = async () => { throw new Error('Clipboard unavailable'); };
   });
-  await rider.getByRole('button', { name: 'Copy boarding code' }).click();
+  await rider.getByRole('button', { name: 'Copy code' }).click();
   assert.equal(await rider.getByRole('textbox', { name: 'Boarding code' }).inputValue(), boardingCode);
 
 
