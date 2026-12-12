@@ -6,20 +6,29 @@
 
 One OAU shuttle route and fare. A student pays through Novac, gets one QR ticket after the backend verifies the payment, and boards when a driver scans it. A second scan shows **Already used**. Label any sample route or fare as demo data.
 
-## Work split (proposed)
+## Work split
 
 | Owner | Deliverable |
 | --- | --- |
-| Zabdiel | Scaffold one Next.js + TypeScript app. Build the Postgres schema, server-side Novac checkout and verification, and ticket issuance. |
-| Samuel | Confirm one campus route and fare. Sketch and build the student flow: choose ride → pay → see ticket. Confirm the judging payment mode and own the demo and submission. |
-| Victor | Build the driver scanner and authenticated redemption flow. Check that a valid ticket works once and that pending, expired, and already-used tickets are rejected. |
+| Zabdiel | Own frontend and backend: rider screens, Novac checkout and verification, QR tickets, driver scanner, single-use redemption, and deployment. |
+| Samuel | Confirm one campus route and fare, review the code, and test the student-to-driver flow now. Confirm the judging payment mode and own submission. |
+| Victor | When available, run focused QA on pending payments, expired tickets, and repeat scans. Don't block the build on his availability. |
+
+Samuel or Victor can prepare the PowerPoint and record the working demo. Prioritize the video and walkthrough over slides.
 
 ## Build order
 
-- [ ] **Saturday:** Scaffold the app, write the shared API contract, seed one route, and start Novac in test mode. Samuel can sketch in parallel; Victor can build against sample ticket states.
-- [ ] **Sunday:** Get one verified payment to produce one boarding ticket. Connect the student ticket page and driver scanner. Ask at the AMA whether test-mode verification counts or whether live keys are required.
+- [x] **Saturday:** Scaffold the app, seed one demo route, and verify checkout-to-ticket issuance with mocked Novac responses on `dot/tally-pay`.
+- [x] **Saturday:** Connect rider checkout and driver scanning. Verify the full mock flow in Chromium, including rejection of a second scan.
+- [ ] **Next:** Samuel reviews the flow, confirms the OAU route and fare, and the team completes Novac signup when he is back.
+- [ ] **Sunday:** Complete one real Novac **sandbox** checkout and deploy the demo. Samuel confirms whether test mode counts for judging or live keys are required.
 - [ ] **Monday:** Rehearse and record the demo: successful checkout → verified ticket → first scan accepted → second scan rejected. Only add a small operator summary if the core flow already works.
 - [ ] **Tuesday:** Check the repo and demo links from another account and submit the project name, what it does, the problem it solves, the repository, a live link if available, and the demo.
+
+## Accounts and deployment
+
+- Each teammate needs their own Novac account screenshot for registration. The app uses one merchant account's test keys, configured by Zabdiel. Live payments require a separate decision and an approved merchant account.
+- Vercel hosts the Next.js frontend and API. Supabase hosts Postgres. Apply the database migration once, then configure `DATABASE_URL`, `TALLY_APP_ORIGIN`, `NOVAC_TEST_PUBLIC_KEY`, `NOVAC_TEST_SECRET_KEY`, and `TALLY_DRIVER_KEY` as server-side environment variables. No Vercel or Supabase personal access token is needed by the app.
 
 ## First API contract
 

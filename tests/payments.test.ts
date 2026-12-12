@@ -135,3 +135,34 @@ test('a provider availability failure does not issue a ticket', async () => {
   const count = (await fixture.query<{n: number}>('select count(*)::int as n from tally_pay.tickets where payment_reference = $1', [reference])).rows[0].n;
   assert.equal(count, 0);
 });
+
+test('exactly one scan admits a rider, even when two drivers scan together', async () => {
+  const fake = demoProvider();
+  const service = createPaymentService(store, fake.provider, origin);
+  const token = newBuyerToken();
+  const { reference } = await service.start('demo-shuttle', buyer, token);
+  const paid = await service.verify(reference, token);
+  assert.ok(paid.ticket);
+  const firstTwo = await Promise.all([store.redeem(paid.ticket.id), store.redeem(paid.ticket.id)]);
+  assert.deepEqual(firstTwo.map(result => result.status).sort(), ['accepted', 'used']);
+  assert.deepEqual(firstTwo.find(result => result.status === 'accepted'),
+    { status: 'accepted', origin: 'Demo Stop A', destination: 'Demo Stop B' });
+  assert.deepEqual(await store.redeem(paid.ticket.id), { status: 'used' });
+  assert.ok((await service.verify(reference, token)).ticket?.redeemedAt);
+});
+
+test('expired, unknown, and unverified tickets cannot board', async () => {
+  const fake = demoProvider();
+  const service = createPaymentService(store, fake.provider, origin);
+  const token = newBuyerToken();
+  const { reference } = await service.start('demo-shuttle', buyer, token);
+  const expired = '00000000-0000-4000-8000-000000000001';
+  await fixture.query(`INSERT INTO tally_pay.tickets (id, payment_reference, issued_at, expires_at)
+    VALUES ($1, $2, now() - interval '2 hours', now() - interval '1 hour')`, [expired, reference]);
+  assert.deepEqual(await store.redeem(expired), { status: 'invalid' });
+  assert.deepEqual(await store.redeem('00000000-0000-4000-8000-000000000002'), { status: 'invalid' });
+  await fixture.query("UPDATE tally_pay.payment_attempts SET status = 'verified', verified_at = now() WHERE reference = $1", [reference]);
+  assert.deepEqual(await store.redeem(expired), { status: 'expired' });
+  assert.equal((await fixture.query<{ redeemed_at: Date | null }>(
+    'SELECT redeemed_at FROM tally_pay.tickets WHERE id = $1', [expired])).rows[0].redeemed_at, null);
+});

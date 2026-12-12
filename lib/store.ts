@@ -10,6 +10,10 @@ export type Route = { id: string; origin: string; destination: string; fareMinor
 type Attempt = { reference: string; routeId: string; fareMinor: number; currency: 'NGN'; mode: 'test'; status: 'pending' | 'failed' | 'verified' };
 export type Ticket = { id: string; expiresAt: Date; redeemedAt: Date | null };
 
+export type ScanResult =
+  | { status: 'accepted'; origin: string; destination: string }
+  | { status: 'invalid' | 'expired' | 'used' };
+
 const routeColumns = 'id, origin, destination, fare_minor AS "fareMinor", currency, is_demo AS "isDemo"';
 const attemptColumns = 'reference, route_id AS "routeId", fare_minor AS "fareMinor", currency, provider_mode AS mode, status';
 const ticketColumns = 'id, expires_at AS "expiresAt", redeemed_at AS "redeemedAt"';
@@ -37,6 +41,29 @@ export function createStore(db: Database) {
       return (await db.rows<Ticket>(`SELECT t.id, t.expires_at AS "expiresAt", t.redeemed_at AS "redeemedAt"
         FROM tally_pay.tickets t JOIN tally_pay.payment_attempts p ON p.reference = t.payment_reference
         WHERE p.reference = $1 AND p.buyer_hash = $2 AND p.status = 'verified'`, [reference, buyerHash]))[0];
+    },
+    async redeem(id: string): Promise<ScanResult> {
+      return db.transaction(async tx => {
+        // Serialize two drivers scanning the same QR. Read the clock after acquiring the lock.
+        const [ticket] = await tx.rows<{ used: boolean; origin: string; destination: string }>(`
+          SELECT t.redeemed_at IS NOT NULL AS used, r.origin, r.destination
+          FROM tally_pay.tickets t
+          JOIN tally_pay.payment_attempts p ON p.reference = t.payment_reference
+          JOIN tally_pay.routes r ON r.id = p.route_id
+          WHERE t.id = $1 AND p.status = 'verified' AND p.provider_mode = 'test'
+          FOR UPDATE OF t`, [id]);
+        if (!ticket) return { status: 'invalid' };
+        if (ticket.used) return { status: 'used' };
+        const [saved] = await tx.rows<{ id: string }>(`
+          WITH scan_time AS MATERIALIZED (SELECT clock_timestamp() AS at)
+          UPDATE tally_pay.tickets t SET redeemed_at = scan_time.at
+          FROM scan_time
+          WHERE t.id = $1 AND t.redeemed_at IS NULL AND scan_time.at < t.expires_at
+          RETURNING t.id`, [id]);
+        return saved
+          ? { status: 'accepted', origin: ticket.origin, destination: ticket.destination }
+          : { status: 'expired' };
+      });
     },
     async issue(reference: string, buyerHash: string) {
       return db.transaction(async tx => {

@@ -65,7 +65,7 @@ export function paymentServiceForApp() {
 }
 
 export function validateOrigin(request: Request) {
-  if (request.headers.get('origin') !== appOrigin()) throw new PaymentFault(403, 'Open Tally Pay directly to pay.');
+  if (request.headers.get('origin') !== appOrigin()) throw new PaymentFault(403, 'Open Tally Pay directly to continue.');
 }
 export async function readSmallJson(request: Request) {
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {

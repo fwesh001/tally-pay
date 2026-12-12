@@ -11,3 +11,8 @@ button { border: 0; background: #c1fb66; color: #071a13; font-weight: 700; curso
 button:disabled { opacity: .55; cursor: default; }
 small { color: #c8d9cc; }
 code { overflow-wrap: anywhere; }
+.scan-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
+.scan-video { margin-top: 1rem; width: 100%; max-height: 24rem; border-radius: .75rem; background: #020906; }
+.scan-valid, .scan-invalid { border: 1px solid currentColor; border-radius: .6rem; padding: .85rem; font-weight: 700; }
+.scan-valid { color: #c1fb66; }
+.scan-invalid { color: #ffc0a8; }
