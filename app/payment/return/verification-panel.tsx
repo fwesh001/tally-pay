@@ -65,7 +65,7 @@ export function VerificationPanel({reference}: {reference?: string}) {
         <figure className="ticket-art">
           <picture><img src={pass} width={passWidth} height={passHeight} alt="Boarding ticket QR code" /></picture>
           <figcaption className="ticket-caption">
-            Tally Pay test ticket. {ticket.origin} → {ticket.destination}. Single use.
+            Tally Pay test ticket. {ticket.origin} → {ticket.destination}.
             Valid until {expires}. Ticket ID: <code>{ticket.id}</code>
           </figcaption>
         </figure>

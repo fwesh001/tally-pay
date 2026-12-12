@@ -13,9 +13,11 @@ export const passWidth = 640;
 export const passHeight = 760;
 
 export function formatExpiry(expiresAt: string) {
-  return new Date(expiresAt).toLocaleString('en-NG', {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Lagos',
-  }) + ' WAT';
+  return new Intl.DateTimeFormat('en-NG', {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Lagos', hourCycle: 'h12',
+  }).formatToParts(new Date(expiresAt))
+    .map(part => part.type === 'dayPeriod' ? part.value.toUpperCase() : part.value)
+    .join('');
 }
 
 async function loadImage(src: string) {
@@ -169,7 +171,7 @@ export async function renderTicket(ticket: Ticket) {
   ctx.font = 'bold 23px system-ui, sans-serif';
   ctx.fillText('Valid until ' + formatExpiry(ticket.expiresAt), 38, 640, 564);
   ctx.font = 'bold 18px monospace';
-  ctx.fillText('SINGLE USE  /  TICKET ID', 38, 686);
+  ctx.fillText('TICKET ID', 38, 686);
   ctx.font = '23px monospace';
   ctx.fillText(ticket.id, 38, 722, 564);
   ctx.restore();

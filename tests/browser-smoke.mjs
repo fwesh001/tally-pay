@@ -242,6 +242,8 @@ try {
   await showTicket.click();
   assert.match(await currentStep.textContent(), /Show your ticket/);
   assert.match(await rider.locator('figcaption').textContent(), /Demo Stop A → Demo Stop B/);
+  assert.match(await rider.locator('figcaption').textContent(), /Valid until .* (?:AM|PM)\. Ticket ID:/);
+  assert.doesNotMatch(await rider.locator('figcaption').textContent(), /single use|WAT/i);
   assert.equal(await rider.getByRole('heading', { name: 'Show your ticket' }).evaluate(el => el === document.activeElement), true);
   assert.equal(await rider.evaluate(widthFits), true);
   const qr = rider.getByRole('img', { name: 'Boarding ticket QR code' });
