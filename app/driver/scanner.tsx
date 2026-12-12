@@ -8,7 +8,6 @@ const rejected = {
   invalid: ['Ticket not found', 'Check the boarding code or scan the rider’s QR again.'],
 } as const;
 
-const fullId = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const codeText = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 type Notice = { heading: string; detail?: string; tone: 'waiting' | 'accepted' | 'rejected'; nextScan?: boolean };
@@ -17,7 +16,6 @@ export function Scanner() {
   const [key, setKey] = useState('');
   const [canMaskText, setCanMaskText] = useState<boolean | null>(null);
   const [ticket, setTicket] = useState('');
-  const [useFullId, setUseFullId] = useState(false);
   const [cursorSlot, setCursorSlot] = useState(0);
   const [camera, setCamera] = useState<'off' | 'starting' | 'on'>('off');
   const [busy, setBusy] = useState(false);
@@ -30,7 +28,7 @@ export function Scanner() {
   const generation = useRef(0);
   const submitting = useRef(false);
   const keyValid = /^[a-f0-9]{64}$/.test(key);
-  const manualReady = useFullId ? fullId.test(ticket.trim()) : ticket.length === 6;
+  const manualReady = ticket.length === 6;
 
   const releaseCamera = useCallback(() => {
     generation.current++;
@@ -76,7 +74,7 @@ export function Scanner() {
         setCursorSlot(0);
       } else if (result.status === 'throttled' || result.status === 'unavailable') {
         setNotice({ tone: 'rejected', heading: result.status === 'throttled' ? 'Too many incorrect codes' : 'Boarding codes are unavailable',
-          detail: result.status === 'throttled' ? 'Wait a minute or scan the QR instead.' : 'Scan the QR or enter the full ticket ID if shown.' });
+          detail: result.status === 'throttled' ? 'Wait a minute or scan the QR instead.' : 'Scan the rider’s QR instead.' });
       } else {
         const status: unknown = result.status;
         const outcome = status === 'used' || status === 'expired' || status === 'invalid' ? rejected[status] : undefined;
@@ -142,13 +140,6 @@ export function Scanner() {
     }
   }
 
-  function switchEntry(enterFullId: boolean, value = '') {
-    setUseFullId(enterFullId);
-    setTicket(value);
-    setCursorSlot(0);
-    requestAnimationFrame(() => manualInput.current?.focus());
-  }
-
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (manualReady) void redeem(ticket);
@@ -162,16 +153,14 @@ export function Scanner() {
         value={key} disabled={canMaskText === null || busy || camera !== 'off'} onChange={event => setKey(event.target.value.trim())} />
     </label>
     <form className="driver-ticket-form" autoComplete="off" onSubmit={submit}>
-      {useFullId ? <label>Full ticket ID
-        <input ref={manualInput} value={ticket} onChange={event => setTicket(event.target.value)} disabled={busy}
-          autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} maxLength={64} />
-      </label> : <label className="boarding-code-label">Boarding code
+      <label className="boarding-code-label">Boarding code
         <span className="boarding-code-entry">
           <input ref={manualInput} value={ticket} disabled={busy} aria-describedby="boarding-code-hint" dir="ltr"
             inputMode="text" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false}
             onChange={event => {
               const input = event.currentTarget;
-              const value = codeText(input.value).slice(0, 6);
+              const chars = codeText(input.value);
+              const value = chars.length > 6 ? ticket : chars;
               const position = Math.min(codeText(input.value.slice(0, input.selectionStart ?? input.value.length)).length, value.length);
               setTicket(value);
               setCursorSlot(Math.min(position, 5));
@@ -184,11 +173,8 @@ export function Scanner() {
             onSelect={event => setCursorSlot(Math.min(event.currentTarget.selectionEnd ?? ticket.length, 5))}
             onPaste={event => {
               const clipboard = event.clipboardData.getData('text').trim();
-              if (fullId.test(clipboard)) {
-                event.preventDefault();
-                switchEntry(true, clipboard);
-              } else if (/^[A-Za-z0-9]{3}[- ]?[A-Za-z0-9]{3}$/.test(clipboard)) {
-                event.preventDefault();
+              if (codeText(clipboard).length >= 6) event.preventDefault();
+              if (/^[A-Za-z0-9]{3}[- ]?[A-Za-z0-9]{3}$/.test(clipboard)) {
                 setTicket(codeText(clipboard));
                 setCursorSlot(5);
                 const input = event.currentTarget;
@@ -202,11 +188,8 @@ export function Scanner() {
               <span className="boarding-code-slot" key={index} data-active={index === cursorSlot ? '' : undefined}>{ticket[index] ?? ''}</span>)}
           </span>
         </span>
-      </label>}
-      {!useFullId && <p className="boarding-code-hint" id="boarding-code-hint">Type or paste the 6 characters below the QR.</p>}
-      <button className="scan-entry-switch" type="button" disabled={busy} onClick={() => switchEntry(!useFullId)}>
-        {useFullId ? 'Use boarding code instead' : 'Use full ticket ID instead'}
-      </button>
+      </label>
+      <p className="boarding-code-hint" id="boarding-code-hint">Type or paste the 6 characters below the QR.</p>
       <div className="scan-actions">
         <button className="button neutral" disabled={!keyValid || !manualReady || busy} type="submit">Redeem ticket</button>
         {camera !== 'off'

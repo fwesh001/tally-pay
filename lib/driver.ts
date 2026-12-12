@@ -21,5 +21,5 @@ export function parseTicketId(body: unknown) {
   if (/^[23456789abcdefghjklmnpqrstuvwxyz]{3}[- ]?[23456789abcdefghjklmnpqrstuvwxyz]{3}$/.test(id)) {
     return id.replace(/[- ]/g, '').toUpperCase();
   }
-  throw new PaymentFault(400, 'Enter a valid boarding code or ticket ID.');
+  throw new PaymentFault(400, 'Enter a valid boarding code or scan the rider’s QR.');
 }

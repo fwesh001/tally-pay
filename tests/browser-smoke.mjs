@@ -301,6 +301,21 @@ try {
   assert.match(ticket, /^[a-f0-9-]{36}$/);
   const savedCode = (await db.query('SELECT code FROM tally_pay.boarding_codes WHERE ticket_id = $1', [ticket])).rows[0].code;
   assert.equal(savedCode, boardingCode.replace('-', ''));
+  const qrOnly = await context.newPage();
+  await qrOnly.route('**/verify', route => route.fulfill({ status: 200, json: { status: 'verified', ticket: {
+    id: ticket, boardingCode: null, redeemedAt: null, expiresAt: new Date(Date.now() + 600000).toISOString(),
+    origin: 'Demo Stop A', destination: 'Demo Stop B',
+  } } }));
+  await qrOnly.goto(rider.url());
+  await qrOnly.getByRole('button', { name: 'Check payment status' }).click();
+  await qrOnly.getByRole('button', { name: 'Show your ticket' }).click();
+  await qrOnly.getByRole('img', { name: 'Boarding ticket QR code' }).waitFor();
+  assert.equal(await qrOnly.getByRole('link', { name: 'Download ticket' }).count(), 1);
+  assert.equal(await qrOnly.getByRole('button', { name: /copy/i }).count(), 0);
+  const qrOnlyCaption = await qrOnly.locator('figcaption').textContent();
+  assert.match(qrOnlyCaption, /Show this QR to board/);
+  assert.ok(!qrOnlyCaption.includes(ticket));
+  await qrOnly.close();
   const passPixel = (x, y) => savedImage.pixels.slice((y * savedImage.width + x) * 4, (y * savedImage.width + x) * 4 + 4);
   assert.deepEqual(passPixel(70, 592), [37, 51, 44, 255], 'dark road replaces the divider');
   assert.deepEqual(passPixel(320, 599), [206, 250, 121, 255], 'lime shuttle sits on the road');
@@ -345,13 +360,13 @@ try {
   await driver.goto(origin + '/driver');
   const accessKey = driver.getByLabel('Driver access key');
   const codeField = driver.getByRole('textbox', { name: 'Boarding code', exact: true });
-  const fullIdField = driver.getByRole('textbox', { name: 'Full ticket ID', exact: true });
   const slots = driver.locator('.boarding-code-slot');
   const redeemButton = driver.getByRole('button', { name: 'Redeem ticket' });
   await accessKey.fill(driverKey);
   assert.deepEqual(await accessKey.evaluate(input => [input.type, input.form, getComputedStyle(input).getPropertyValue('-webkit-text-security')]), ['text', null, 'disc']);
   assert.equal(await codeField.evaluate(input => input.form.querySelectorAll('input[type="password"]').length), 0);
   assert.equal(await slots.count(), 6);
+  assert.equal(await driver.getByText(/full ticket id/i).count(), 0);
   await driver.setViewportSize({ width: 320, height: 700 });
   assert.equal(await driver.evaluate(widthFits), true);
   const leftSlot = await slots.first().boundingBox();
@@ -394,30 +409,29 @@ try {
   assert.deepEqual(await shortCodeResult.json(), { status: 'used' });
   await driver.getByRole('heading', { name: 'Already used' }).waitFor();
   // Exercise a successful manual submission with Enter, without clearing the session key.
-  const manualId = '00000000-0000-4000-8000-000000000098';
+  const manualCode = 'K7M4RX';
   await driver.route(scansUrl, route => {
     const request = route.request();
     assert.equal(request.headers().authorization === 'Bearer ' + driverKey, true);
-    assert.deepEqual(request.postDataJSON(), { ticketId: manualId });
+    assert.deepEqual(request.postDataJSON(), { ticketId: manualCode });
     return route.fulfill({ status: 200, json: { status: 'accepted', origin: 'Manual Stop A', destination: 'Manual Stop B' } });
   });
-  await pasteInto(codeField, manualId);
-  assert.equal(await fullIdField.inputValue(), manualId);
-  await fullIdField.press('Enter');
+  await pasteInto(codeField, ticket); // A UUID cannot be pasted as a manual credential.
+  assert.equal(await codeField.inputValue(), plainCode);
+  await pasteInto(codeField, manualCode);
+  assert.equal(await codeField.inputValue(), manualCode);
+  await codeField.press('Enter');
   await driver.getByText('Manual Stop A → Manual Stop B', { exact: true }).waitFor();
-  assert.equal(await fullIdField.inputValue(), '');
+  assert.equal(await codeField.inputValue(), '');
   assert.equal(await accessKey.inputValue() === driverKey, true);
   await driver.unroute(scansUrl);
   // Check the expired result through the driver's real manual redemption UI.
-  const expiredId = '00000000-0000-4000-8000-000000000099';
+  const expiredCode = 'NT46WY';
   await driver.route(origin + '/api/driver/scans', route => route.fulfill({ status: 410, json: { status: 'expired' } }));
-  await fullIdField.fill(expiredId);
+  await codeField.fill(expiredCode);
   await driver.getByRole('button', { name: 'Redeem ticket' }).click();
   await driver.getByRole('heading', { name: 'Ticket expired' }).waitFor();
-  await driver.getByRole('button', { name: 'Use boarding code instead' }).click();
-  assert.equal(await codeField.inputValue(), '');
-  await driver.getByRole('button', { name: 'Use full ticket ID instead' }).click();
-  assert.equal(await fullIdField.inputValue(), '');
+  assert.equal(await driver.getByText(/full ticket id/i).count(), 0);
   await driver.reload();
   assert.equal(await accessKey.inputValue(), '');
   await rider.reload();

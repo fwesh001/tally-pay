@@ -13,11 +13,8 @@ export type Ticket = {
 export const passWidth = 640;
 export const passHeight = 760;
 
-export function boardingLabel(ticket: Ticket) {
-  const code = ticket.boardingCode;
-  return code
-    ? { label: 'Boarding code', value: code.slice(0, 3) + '-' + code.slice(3) }
-    : { label: 'Ticket ID', value: ticket.id };
+export function formatBoardingCode(code: Ticket['boardingCode']) {
+  return code ? code.slice(0, 3) + '-' + code.slice(3) : null;
 }
 
 export function formatExpiry(expiresAt: string) {
@@ -178,11 +175,13 @@ export async function renderTicket(ticket: Ticket) {
   ctx.fillStyle = ink;
   ctx.font = 'bold 23px system-ui, sans-serif';
   ctx.fillText('Valid until ' + formatExpiry(ticket.expiresAt), 38, 640, 564);
+  const code = formatBoardingCode(ticket.boardingCode);
   ctx.font = 'bold 18px monospace';
-  const { label, value } = boardingLabel(ticket);
-  ctx.fillText(label.toUpperCase(), 38, 679);
-  ctx.font = ticket.boardingCode ? 'bold 36px monospace' : '23px monospace';
-  ctx.fillText(value, 38, 723, 564);
+  ctx.fillText(code ? 'BOARDING CODE' : 'SHOW THIS QR TO BOARD', 38, 679);
+  if (code) {
+    ctx.font = 'bold 36px monospace';
+    ctx.fillText(code, 38, 723, 564);
+  }
   ctx.restore();
   ctx.strokeStyle = ink;
   ctx.lineWidth = 4;

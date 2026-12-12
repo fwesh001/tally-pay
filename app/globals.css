@@ -111,12 +111,7 @@ h3 { font-size: 1.25rem; font-weight: 850; letter-spacing: -.035em; }
 }
 .boarding-code-entry:has(input:disabled) .boarding-code-slots { opacity: .65; }
 .boarding-code-entry:focus-within .boarding-code-slot[data-active] { outline: 2px solid var(--focus); outline-offset: 1px; }
-.boarding-code-hint { color: var(--muted); font-size: .86rem; }
-.scan-entry-switch {
-  display: block; min-height: 2.75rem; text-align: left; padding: .3rem 0; border: 0; background: transparent;
-  color: var(--ink); font: inherit; font-size: .88rem; font-weight: 750; text-decoration: underline; cursor: pointer;
-}
-.scan-entry-switch:disabled { opacity: .55; cursor: default; }
+.boarding-code-hint { color: var(--muted); font-size: .86rem; margin-bottom: .65rem; }
 .field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
 label { display: block; min-width: 0; font-weight: 750; margin-bottom: .85rem; }
 input, select { display: block; width: 100%; min-width: 0; font: inherit; font-weight: 500; margin-top: .32rem; min-height: 44px; padding: .55rem .65rem; border: var(--line); border-radius: 8px; background: var(--white); color: var(--ink); }
@@ -132,6 +127,7 @@ p[role=status]:empty { margin: 0; }
 .scan-next, .payment-message { margin-top: .8rem; }
 .payment-pending { background: var(--sky); color: var(--accent-text); }
 .ticket-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; margin-top: .85rem; }
+.ticket-actions .button:only-child { grid-column: 1 / -1; }
 .ticket-actions .button { padding-inline: .45rem; text-align: center; }
 @media (max-width: 350px) { .ticket-actions { grid-template-columns: 1fr; } }
 .boarding-pass { border: var(--line); border-radius: 12px; padding: 1rem; background: var(--paper); margin-top: 1rem; }
