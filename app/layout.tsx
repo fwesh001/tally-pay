@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: THEME_INIT }} /></head><body>
+  return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: THEME_INIT }} /></head><body id="page-body">
     <a className="skip" href="#content">Skip to content</a>
     <header className="site-header"><div className="wrap header-inner">
       <Link className="brand" href="/"><Image className="brand-mark" src={logo} width={34} height={34} alt="" unoptimized />Tally Pay</Link>

@@ -52,28 +52,53 @@ try {
   await desktop.goto(origin);
   await desktop.getByRole('heading', { name: 'Your ride. Your ticket.' }).waitFor();
   assert.equal(await desktop.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-  const roadProgress = async page => Number(await page.locator('.route-trace').getAttribute('stroke-dashoffset'));
+  async function expectRoad(page, fraction) {
+    await page.waitForFunction(fraction => {
+      const progress = document.querySelector('.landing-scrollbar')?.getAttribute('aria-valuenow');
+      return progress !== null && progress !== undefined && Math.abs(Number(progress) / 100 - fraction) <= .02;
+    }, fraction);
+  }
   async function scrollRoad(page, fraction) {
     await page.evaluate(fraction => window.scrollTo(0,
       (document.scrollingElement.scrollHeight - innerHeight) * fraction), fraction);
-    await page.waitForFunction(fraction => {
-      const mark = document.querySelector('.route-trace');
-      return mark && Math.abs(Number(mark.getAttribute('stroke-dashoffset')) - (1 - fraction)) < .04;
-    }, fraction);
+    await expectRoad(page, fraction);
   }
-  assert.match(await desktop.evaluate(() => getComputedStyle(document.documentElement).scrollbarColor), /205, 245, 117/);
-  const busAtStart = await desktop.locator('.route-shuttle').getAttribute('transform');
+  const desktopBar = desktop.getByRole('scrollbar', { name: 'Page scroll' });
+  await desktopBar.waitFor();
+  assert.equal(await desktop.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), 'none');
   await scrollRoad(desktop, 1);
-  assert.notEqual(await desktop.locator('.route-shuttle').getAttribute('transform'), busAtStart);
+  assert.equal(await desktop.locator('.route-trace').getAttribute('stroke-dashoffset'), '0');
   await scrollRoad(desktop, .4);
   await scrollRoad(desktop, 0);
-  assert.equal(await desktop.locator('.route-shuttle').getAttribute('transform'), busAtStart);
-  await desktop.emulateMedia({ reducedMotion: 'reduce' });
-  await desktop.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight));
+  assert.equal(await desktop.locator('.route-trace').getAttribute('stroke-dashoffset'), '1');
+  const desktopRail = await desktopBar.boundingBox();
+  const marker = await desktop.locator('.route-shuttle').boundingBox();
+  await desktop.mouse.move(marker.x + marker.width / 2, marker.y + marker.height / 2);
+  await desktop.mouse.down();
+  await desktop.mouse.move(desktopRail.x - 30, desktopRail.y + desktopRail.height / 2, { steps: 8 });
+  await desktop.mouse.up();
+  await expectRoad(desktop, .5);
+  await desktopBar.press('Home');
+  await expectRoad(desktop, 0);
+  await desktopBar.press('End');
+  await expectRoad(desktop, 1);
+  await desktopBar.press('PageUp');
+  await desktop.waitForFunction(() => window.scrollY < document.scrollingElement.scrollHeight - innerHeight);
+  const beforeArrow = await desktop.evaluate(() => window.scrollY);
+  await desktopBar.press('ArrowDown');
+  await desktop.waitForFunction(before => window.scrollY > before, beforeArrow);
+  await desktopBar.press('Home');
+  await desktop.mouse.move(240, 300);
+  await desktop.mouse.wheel(0, 140);
   await desktop.waitForFunction(() => window.scrollY > 0);
-  assert.equal(await roadProgress(desktop), 1);
-  assert.equal(await desktop.locator('.route-shuttle').getAttribute('transform'), busAtStart);
-  await desktop.emulateMedia({ reducedMotion: 'no-preference' });
+  await desktop.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await desktop.locator('.route-trace').isVisible(), false);
+  await desktopBar.press('End');
+  await expectRoad(desktop, 1);
+  await desktop.emulateMedia({ reducedMotion: 'no-preference', forcedColors: 'active' });
+  assert.equal(await desktopBar.isVisible(), false);
+  assert.equal(await desktop.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), 'auto');
+  await desktop.emulateMedia({ forcedColors: 'none' });
   await scrollRoad(desktop, 0);
   const palette = () => {
     const style = getComputedStyle(document.documentElement);
@@ -125,11 +150,21 @@ try {
   await rider.getByRole('heading', { name: 'Your ride. Your ticket.' }).waitFor();
   assert.equal(await rider.getByRole('button', { name: 'Continue to test checkout' }).count(), 0);
   const widthFits = () => document.documentElement.scrollWidth <= innerWidth;
-  const rail = await rider.locator('.landing-route').boundingBox();
+  const mobileBar = rider.getByRole('scrollbar', { name: 'Page scroll' });
+  await mobileBar.waitFor();
+  const rail = await mobileBar.boundingBox();
   const art = await rider.locator('.hero-art').boundingBox();
   assert.ok(rail.x > art.x + art.width);
-  assert.equal(await rider.evaluate(() => getComputedStyle(document.documentElement).scrollbarColor), 'auto');
-  await scrollRoad(rider, .6);
+  assert.equal(await rider.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), 'none');
+  await rider.touchscreen.tap(rail.x + rail.width / 2, rail.y + rail.height / 2);
+  await expectRoad(rider, .5);
+  const mobileThumb = await rider.locator('.route-shuttle').boundingBox();
+  const cdp = await context.newCDPSession(rider);
+  const touchPoint = y => [{ x: mobileThumb.x + mobileThumb.width / 2, y }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touchPoint(mobileThumb.y + mobileThumb.height / 2) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touchPoint(rail.y + rail.height * (28 / 360 + .75 * 304 / 360)) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expectRoad(rider, .75);
   if (process.env.TALLY_ROAD_SCREENSHOT) await rider.screenshot({ path: process.env.TALLY_ROAD_SCREENSHOT });
   await scrollRoad(rider, 0);
   const menuButton = rider.getByRole('button', { name: 'Menu', exact: true });
@@ -158,7 +193,8 @@ try {
   await menuButton.click();
   await menuNav.getByRole('link', { name: 'Driver' }).click();
   await rider.waitForURL('**/driver');
-  assert.equal(await rider.locator('.landing-route').count(), 0);
+  assert.equal(await rider.locator('.landing-scrollbar').count(), 0);
+  assert.equal(await rider.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), 'auto');
   await menuNav.waitFor({ state: 'hidden' });
   await rider.getByRole('link', { name: 'Back to home' }).click();
   await rider.waitForURL(origin + '/');
