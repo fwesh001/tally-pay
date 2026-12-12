@@ -52,6 +52,29 @@ try {
   await desktop.goto(origin);
   await desktop.getByRole('heading', { name: 'Your ride. Your ticket.' }).waitFor();
   assert.equal(await desktop.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  const roadProgress = async page => Number(await page.locator('.route-trace').getAttribute('stroke-dashoffset'));
+  async function scrollRoad(page, fraction) {
+    await page.evaluate(fraction => window.scrollTo(0,
+      (document.scrollingElement.scrollHeight - innerHeight) * fraction), fraction);
+    await page.waitForFunction(fraction => {
+      const mark = document.querySelector('.route-trace');
+      return mark && Math.abs(Number(mark.getAttribute('stroke-dashoffset')) - (1 - fraction)) < .04;
+    }, fraction);
+  }
+  assert.match(await desktop.evaluate(() => getComputedStyle(document.documentElement).scrollbarColor), /205, 245, 117/);
+  const busAtStart = await desktop.locator('.route-shuttle').getAttribute('transform');
+  await scrollRoad(desktop, 1);
+  assert.notEqual(await desktop.locator('.route-shuttle').getAttribute('transform'), busAtStart);
+  await scrollRoad(desktop, .4);
+  await scrollRoad(desktop, 0);
+  assert.equal(await desktop.locator('.route-shuttle').getAttribute('transform'), busAtStart);
+  await desktop.emulateMedia({ reducedMotion: 'reduce' });
+  await desktop.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight));
+  await desktop.waitForFunction(() => window.scrollY > 0);
+  assert.equal(await roadProgress(desktop), 1);
+  assert.equal(await desktop.locator('.route-shuttle').getAttribute('transform'), busAtStart);
+  await desktop.emulateMedia({ reducedMotion: 'no-preference' });
+  await scrollRoad(desktop, 0);
   const palette = () => {
     const style = getComputedStyle(document.documentElement);
     return [style.colorScheme, style.backgroundColor, style.color];
@@ -102,6 +125,13 @@ try {
   await rider.getByRole('heading', { name: 'Your ride. Your ticket.' }).waitFor();
   assert.equal(await rider.getByRole('button', { name: 'Continue to test checkout' }).count(), 0);
   const widthFits = () => document.documentElement.scrollWidth <= innerWidth;
+  const rail = await rider.locator('.landing-route').boundingBox();
+  const art = await rider.locator('.hero-art').boundingBox();
+  assert.ok(rail.x > art.x + art.width);
+  assert.equal(await rider.evaluate(() => getComputedStyle(document.documentElement).scrollbarColor), 'auto');
+  await scrollRoad(rider, .6);
+  if (process.env.TALLY_ROAD_SCREENSHOT) await rider.screenshot({ path: process.env.TALLY_ROAD_SCREENSHOT });
+  await scrollRoad(rider, 0);
   const menuButton = rider.getByRole('button', { name: 'Menu', exact: true });
   const menuNav = rider.getByRole('navigation', { name: 'Mobile navigation' });
   await menuButton.click();
@@ -128,6 +158,7 @@ try {
   await menuButton.click();
   await menuNav.getByRole('link', { name: 'Driver' }).click();
   await rider.waitForURL('**/driver');
+  assert.equal(await rider.locator('.landing-route').count(), 0);
   await menuNav.waitFor({ state: 'hidden' });
   await rider.getByRole('link', { name: 'Back to home' }).click();
   await rider.waitForURL(origin + '/');
@@ -231,7 +262,7 @@ try {
   await rider.getByRole('heading', { name: 'Already used' }).waitFor();
   assert.equal(await rider.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
 
-  console.log('Passed: mocked checkout → Step 3 → downloaded PNG QR → camera redemption → repeat rejection; auth, origin, camera cleanup, system/manual theme, persisted overrides, mobile menu navigation, and empty/error selector states verified.');
+  console.log('Passed: mocked checkout → Step 3 → downloaded PNG QR → camera redemption → repeat rejection; auth, origin, camera cleanup, system/manual theme, persisted overrides, mobile menu, reversible landing route, reduced motion, and empty/error selector states verified.');
 } finally {
   await browser?.close();
   if (next && next.exitCode === null) {

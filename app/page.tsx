@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LandingRoute } from './landing-route';
 
 const steps = [
   ['01', 'Choose your ride', 'Pick a shuttle route and see the fare before you continue.'],
@@ -38,6 +39,7 @@ function TicketArtwork() {
 
 export default function Home() {
   return <main id="content" className="wrap landing">
+    <LandingRoute />
     <section className="hero" aria-labelledby="home-title">
       <div className="hero-copy">
         <h1 id="home-title">Your ride.<br /> <span>Your ticket.</span></h1>

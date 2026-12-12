@@ -241,3 +241,39 @@ code { overflow-wrap: anywhere; }
   .ticket-view .work-intro h1 { font-size: clamp(2.25rem, 8vw, 3rem); }
   .ticket-view .work-intro p { margin-bottom: 0; }
 }
+
+/* The landing page keeps native scrolling; the shuttle visual never intercepts input. */
+.landing-route {
+  position: fixed; z-index: 1; pointer-events: none;
+  top: 53%; right: max(5px, calc((100% - 1310px) / 2));
+  width: 40px; height: min(340px, 57svh);
+  transform: translateY(-50%);
+}
+.route-bed { stroke: #25332c; stroke-width: 10; stroke-linecap: round; }
+.route-marks { stroke: #b6c3b8; stroke-width: 1.4; stroke-dasharray: 4 7; }
+.route-trace { stroke: #cdf575; stroke-width: 5; stroke-linecap: butt; }
+.route-stop { fill: #f8f5e8; stroke: #25332c; stroke-width: 2.5; }
+.route-shuttle { fill: #cdf575; stroke: #15251d; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.landing .button:not(:disabled):active { translate: 3px 3px; }
+
+@media (min-width: 741px) and (pointer: fine) {
+  html:has(.landing-route) { scrollbar-color: #cdf575 #25332c; scrollbar-width: thin; }
+  @supports not (scrollbar-color: auto) {
+    html:has(.landing-route)::-webkit-scrollbar { width: 10px; }
+    html:has(.landing-route)::-webkit-scrollbar-track { background: #25332c; }
+    html:has(.landing-route)::-webkit-scrollbar-thumb { background: #cdf575; border: 2px solid #25332c; border-radius: 8px; }
+  }
+  .landing .button:not(:disabled):hover { box-shadow: 2px 2px var(--shadow); translate: 2px 2px; }
+  .landing .button:not(:disabled):active { box-shadow: 1px 1px var(--shadow); translate: 3px 3px; }
+}
+@media (max-width: 1000px) {
+  .landing-route { width: 28px; height: min(255px, 56svh); right: 4px; }
+}
+@media (max-width: 740px) {
+  .landing { width: calc(100% - 3.5rem); margin-inline: 1rem auto; }
+  .landing-route { width: 27px; right: 4px; }
+}
+@media (forced-colors: active) {
+  .landing-route { display: none; }
+  .landing { margin-inline: auto; }
+}
