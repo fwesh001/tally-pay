@@ -1,3 +1,0 @@
-{
-  "buildCommand": "node scripts/vercel-boarding-migration.mjs && npm run build"
-}
