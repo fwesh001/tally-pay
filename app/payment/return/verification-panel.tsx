@@ -29,10 +29,11 @@ export function VerificationPanel({reference}: {reference: string}) {
   }
   const usable = ticket && !ticket.redeemedAt && Date.parse(ticket.expiresAt) > Date.now();
   return <div>
-    {!ticket && <button disabled={busy} onClick={verify}>Check payment status</button>}
+    {!ticket && <button className="button primary wide" disabled={busy} onClick={verify}>Check payment status</button>}
     <p role="status">{message}</p>
-    {ticket && <section aria-label="Test boarding ticket">
+    {ticket && <section className="boarding-pass" aria-label="Test boarding ticket">
       <h2>{ticket.redeemedAt ? 'Already used' : usable ? 'Test boarding ticket' : 'Ticket expired'}</h2>
+      {usable && <p>Show this code to your driver at boarding.</p>}
       {usable && qr && <picture><img src={qr} width={240} height={240} alt="Boarding ticket QR code" /></picture>}
       {usable && <p>Ticket ID: <code>{ticket.id}</code></p>}
       <p>Expires: {new Date(ticket.expiresAt).toLocaleString()}</p>

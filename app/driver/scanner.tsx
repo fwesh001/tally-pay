@@ -127,10 +127,10 @@ export function Scanner() {
           autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={64} />
       </label>
       <div className="scan-actions">
-        <button disabled={!keyValid || !ticket.trim() || busy} type="submit">Redeem ticket</button>
+        <button className="button neutral" disabled={!keyValid || !ticket.trim() || busy} type="submit">Redeem ticket</button>
         {camera === 'off'
-          ? <button type="button" disabled={!keyValid || busy} onClick={startCamera}>Scan QR</button>
-          : <button type="button" onClick={() => { releaseCamera(); setCamera('off'); }}>Stop camera</button>}
+          ? <button className="button primary" type="button" disabled={!keyValid || busy} onClick={startCamera}>Scan QR</button>
+          : <button className="button neutral" type="button" onClick={() => { releaseCamera(); setCamera('off'); }}>Stop camera</button>}
       </div>
     </form>
     <video ref={video} playsInline muted hidden={camera !== 'on'} className="scan-video" aria-label="Scanner camera preview" />

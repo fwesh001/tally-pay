@@ -42,16 +42,16 @@ export function CheckoutForm() {
     }
   }
 
-  return <form onSubmit={submit}>
+  return <form onSubmit={submit} className="checkout-form">
     <label>Ride<select name="routeId" required disabled={!routes.length}>
       {routes.map(route => <option key={route.id} value={route.id}>
         {route.origin} → {route.destination} · {formatFare(route.fareMinor)}{route.isDemo ? ' (demo)' : ''}
       </option>)}
     </select></label>
-    <label>First name<input name="firstName" maxLength={60} required autoComplete="given-name" /></label>
-    <label>Last name<input name="lastName" maxLength={60} required autoComplete="family-name" /></label>
+    <div className="field-pair"><label>First name<input name="firstName" maxLength={60} required autoComplete="given-name" /></label>
+    <label>Last name<input name="lastName" maxLength={60} required autoComplete="family-name" /></label></div>
     <label>Test email<input type="email" name="email" maxLength={254} required autoComplete="email" /></label>
-    <button disabled={busy || !routes.length}>Continue to test checkout</button>
+    <button className="button primary wide" disabled={busy || !routes.length}>Continue to test checkout</button>
     <p role="status">{message}</p>
   </form>;
 }

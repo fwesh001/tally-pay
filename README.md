@@ -9,7 +9,7 @@ Use Node.js 22 or later, npm, and a development PostgreSQL database.
 1. Run `npm ci`.
 2. Copy `.env.example` to `.env.local`. Set `DATABASE_URL` (use a test database and SSL for remote Postgres), `TALLY_APP_ORIGIN` (the exact URL the browser opens), your **Novac test** public and secret keys, and `TALLY_DRIVER_KEY`. Generate that separate driver key with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Never put the secret key in the repo, a `NEXT_PUBLIC_` variable, or WhatsApp.
 3. Run `npm run db:migrate` to create the isolated `tally_pay` schema and seed one route. Repeatable for this starting migration.
-4. Run `npm run dev`, open the URL you set, and use only Novac's test checkout methods. Return in the same browser session and choose **Check payment status**. The return URL does not itself authorize a ticket.
+4. Run `npm run dev`, open the URL you set, choose **Get a ticket** or open `/rider`, and use only Novac's test checkout methods. Return in the same browser session and choose **Check payment status**. The return URL does not itself authorize a ticket.
 
 `npm run typecheck`, `npm test`, and `npm run build` run without merchant keys. The test suite uses PostgreSQL semantics through PGlite and a mocked Novac response; it does not send a payment. A real Novac sandbox run is a separate check.
 

@@ -47,6 +47,12 @@ try {
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'],
   });
+  const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await desktop.goto(origin);
+  await desktop.getByRole('heading', { name: 'Your ride. Your ticket.' }).waitFor();
+  assert.equal(await desktop.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  if (process.env.TALLY_SCREENSHOT_PATH) await desktop.screenshot({ path: process.env.TALLY_SCREENSHOT_PATH, fullPage: true });
+  await desktop.close();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await context.route(/^https?:\/\//, async route => {
     const url = new URL(route.request().url());
@@ -59,6 +65,19 @@ try {
 
   const rider = await context.newPage();
   await rider.goto(origin);
+  await rider.getByRole('heading', { name: 'Your ride. Your ticket.' }).waitFor();
+  assert.equal(await rider.getByRole('button', { name: 'Continue to test checkout' }).count(), 0);
+  const widthFits = () => document.documentElement.scrollWidth <= innerWidth;
+  assert.equal(await rider.evaluate(widthFits), true);
+  await rider.getByRole('link', { name: 'Driver scanner', exact: true }).click();
+  await rider.waitForURL('**/driver');
+  await rider.getByRole('heading', { name: 'Boarding scanner.' }).waitFor();
+  assert.equal(await rider.getByLabel('Test email').count(), 0);
+  assert.equal(await rider.evaluate(widthFits), true);
+  await rider.getByRole('link', { name: 'Back to home' }).click();
+  await rider.getByRole('link', { name: 'Get a ticket', exact: true }).click();
+  await rider.waitForURL('**/rider');
+  assert.equal(await rider.evaluate(widthFits), true);
   await rider.getByLabel('First name').fill('Demo');
   await rider.getByLabel('Last name').fill('Rider');
   await rider.getByLabel('Test email').fill('demo@example.test');
