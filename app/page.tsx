@@ -3,7 +3,7 @@ import Link from 'next/link';
 const steps = [
   ['01', 'Choose your ride', 'Pick a shuttle route and see the fare before you continue.'],
   ['02', 'Pay with Novac', 'Complete test checkout, then return to Tally Pay to confirm.'],
-  ['03', 'Show your QR', 'Your driver scans it at boarding. Each ticket works once.'],
+  ['03', 'Show your ticket', 'Your driver scans it at boarding. Each ticket works once.'],
 ];
 
 function TicketArtwork() {

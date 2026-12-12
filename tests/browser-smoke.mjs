@@ -10,6 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { chromium } from 'playwright';
+import jsQR from 'jsqr';
 
 async function availablePort() {
   const server = createServer().listen(0, '127.0.0.1');
@@ -148,12 +149,39 @@ try {
   await rider.getByRole('button', { name: 'Continue to test checkout' }).click();
   await rider.waitForURL('**/payment/return?reference=*');
   await rider.getByRole('button', { name: 'Check payment status' }).click();
+  const showTicket = rider.getByRole('button', { name: 'Show your ticket' });
+  await showTicket.waitFor();
+  const currentStep = rider.locator('[aria-current="step"]');
+  assert.match(await currentStep.textContent(), /Confirm payment/);
+  assert.equal(await rider.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
+  await showTicket.click();
+  assert.match(await currentStep.textContent(), /Show your ticket/);
+  assert.equal(await rider.getByRole('heading', { name: 'Show your ticket' }).evaluate(el => el === document.activeElement), true);
+  assert.equal(await rider.evaluate(widthFits), true);
   const qr = rider.getByRole('img', { name: 'Boarding ticket QR code' });
   await qr.waitFor();
-  const qrSource = await qr.getAttribute('src');
   const ticket = await rider.locator('code').textContent();
   assert.match(ticket, /^[a-f0-9-]{36}$/);
 
+  const [download] = await Promise.all([
+    rider.waitForEvent('download'), rider.getByRole('button', { name: 'Download ticket (PNG)' }).click(),
+  ]);
+  assert.equal(download.suggestedFilename(), 'tally-pay-ticket.png');
+  const png = await readFile(await download.path());
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  const qrSource = 'data:image/png;base64,' + png.toString('base64');
+  const savedImage = await rider.evaluate(async src => {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    return { pixels: Array.from(ctx.getImageData(0, 0, canvas.width, canvas.height).data), width: canvas.width, height: canvas.height };
+  }, qrSource);
+  assert.equal(jsQR(new Uint8ClampedArray(savedImage.pixels), savedImage.width, savedImage.height)?.data, ticket);
   const scanRequest = (key, requestOrigin) => fetch(origin + '/api/driver/scans', {
     method: 'POST', headers: { origin: requestOrigin, authorization: 'Bearer ' + key, 'content-type': 'application/json' },
     body: JSON.stringify({ ticketId: ticket }),
@@ -162,11 +190,12 @@ try {
   assert.equal((await scanRequest('0'.repeat(64), origin)).status, 401);
 
   const driver = await context.newPage();
-  // Feed the actual rider QR to the camera path with a synthetic media stream.
+  // Feed the downloaded rider ticket to the camera path with a synthetic media stream.
   await driver.addInitScript(source => {
     navigator.mediaDevices.getUserMedia = async () => {
       const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 240;
+      canvas.width = 640;
+      canvas.height = 704;
       const img = new Image();
       img.src = source;
       await img.decode();
@@ -194,7 +223,7 @@ try {
   await rider.getByRole('heading', { name: 'Already used' }).waitFor();
   assert.equal(await rider.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
 
-  console.log('Passed: mocked checkout → rider QR → camera redemption → repeat rejection; auth, origin, camera cleanup, system/manual theme, persisted overrides, mobile menu navigation, and empty/error selector states verified.');
+  console.log('Passed: mocked checkout → Step 3 → downloaded PNG QR → camera redemption → repeat rejection; auth, origin, camera cleanup, system/manual theme, persisted overrides, mobile menu navigation, and empty/error selector states verified.');
 } finally {
   await browser?.close();
   if (next && next.exitCode === null) {

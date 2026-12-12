@@ -229,3 +229,6 @@ code { overflow-wrap: anywhere; }
   .drop-footer .theme-knob { inset-block-start: 7px; }
 }
 @media (prefers-reduced-motion: reduce) { .theme-knob { transition: none; } }
+
+.ticket-action { margin-top: .85rem; }
+.boarding-pass code { overflow-wrap: anywhere; }
