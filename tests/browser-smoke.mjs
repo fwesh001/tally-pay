@@ -65,6 +65,15 @@ try {
   }
   const desktopBar = desktop.getByRole('scrollbar', { name: 'Page scroll' });
   await desktopBar.waitFor();
+  const artwork = desktop.locator('[data-shuttle-art="campus-bus"]');
+  assert.equal(await artwork.locator('circle').count(), 2);
+  await desktopBar.focus();
+  assert.equal(await desktopBar.evaluate(el => getComputedStyle(el).outlineStyle), 'none');
+  assert.equal(await desktop.locator('.route-shuttle').evaluate(el => getComputedStyle(el).outlineStyle), 'solid');
+  const region = await desktopBar.boundingBox();
+  await desktop.mouse.click(region.x + region.width / 2, region.y + region.height / 2);
+  await expectRoad(desktop, .5);
+  assert.equal(await desktop.locator('.route-shuttle').evaluate(el => getComputedStyle(el).outlineStyle), 'none');
   assert.equal(await desktop.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), 'none');
   await scrollRoad(desktop, 1);
   assert.equal(await desktop.locator('.route-trace').getAttribute('stroke-dashoffset'), '0');
@@ -165,6 +174,8 @@ try {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touchPoint(rail.y + rail.height * (28 / 360 + .75 * 304 / 360)) });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await expectRoad(rider, .75);
+  assert.equal(await mobileBar.evaluate(el => getComputedStyle(el).outlineStyle), 'none');
+  assert.equal(await rider.locator('.route-shuttle').evaluate(el => getComputedStyle(el).outlineStyle), 'none');
   if (process.env.TALLY_ROAD_SCREENSHOT) await rider.screenshot({ path: process.env.TALLY_ROAD_SCREENSHOT });
   await scrollRoad(rider, 0);
   const menuButton = rider.getByRole('button', { name: 'Menu', exact: true });

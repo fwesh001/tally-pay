@@ -81,7 +81,7 @@ export function LandingRoute() {
     if (!target) return;
     const onThumb = target.contains(event.target as Node);
     const marker = target.getBoundingClientRect();
-    if (event.pointerType !== 'touch') box.focus({ preventScroll: true });
+    if (document.activeElement === box) box.blur();
     drag.current = { id: event.pointerId, offset: onThumb ? event.clientY - marker.top - marker.height / 2 : 0 };
     box.setPointerCapture(event.pointerId);
     box.toggleAttribute('data-dragging', true);
@@ -126,9 +126,15 @@ export function LandingRoute() {
       <path ref={trace} className="route-trace" d={road} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1} />
     </svg>
     <span ref={thumb} className="route-shuttle" aria-hidden="true">
-      <svg viewBox="0 0 32 36" fill="none" focusable="false">
-        <rect x="3" y="2" width="26" height="29" rx="7" />
-        <path d="M8 9h16v8H8zM9 24h2m10 0h2M8 31v3m16-3v3" />
+      <svg viewBox="0 0 34 38" fill="none" focusable="false" data-shuttle-art="campus-bus">
+        <path d="M7 28h5v7H7zM22 28h5v7h-5z" fill="#15251d" strokeLinejoin="round" />
+        <rect x="3" y="3" width="28" height="29" rx="7" fill="#cdf575" />
+        <path d="M11 7h12" strokeWidth="2.4" />
+        <rect x="7" y="11" width="20" height="10" rx="2" fill="#b6deff" />
+        <path d="M17 12v8m-3 7h6" strokeWidth="1.8" />
+        <path d="M8 15l4-3m9 8 4-3" stroke="#fffdf5" strokeWidth="1.4" />
+        <circle cx="9.5" cy="26" r="2.3" fill="#fffdf5" strokeWidth="1.3" />
+        <circle cx="24.5" cy="26" r="2.3" fill="#fffdf5" strokeWidth="1.3" />
       </svg>
     </span>
   </div>;
