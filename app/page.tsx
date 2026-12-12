@@ -40,7 +40,6 @@ export default function Home() {
   return <main id="content" className="wrap landing">
     <section className="hero" aria-labelledby="home-title">
       <div className="hero-copy">
-        <span className="tag">BUILT FOR OAU BUILDERS JAM</span>
         <h1 id="home-title">Your ride.<br /> <span>Your ticket.</span></h1>
         <p>Pay for a campus shuttle on your phone and show a QR ticket when you’re ready to board.</p>
         <div className="hero-actions">
