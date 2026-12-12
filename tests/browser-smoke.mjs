@@ -60,6 +60,16 @@ try {
   assert.deepEqual(await desktop.evaluate(palette), ['dark', 'rgb(16, 27, 22)', 'rgb(238, 245, 237)']);
   await desktop.emulateMedia({ colorScheme: 'light' });
   assert.equal((await desktop.evaluate(palette))[0], 'light');
+  const themeSwitch = desktop.getByRole('switch', { name: 'Dark mode' });
+  await themeSwitch.click();
+  await desktop.locator('html[data-theme="dark"]').waitFor({ state: 'attached' });
+  assert.equal((await desktop.evaluate(palette))[0], 'dark');
+  await desktop.reload();
+  await desktop.locator('html[data-theme="dark"]').waitFor({ state: 'attached' });
+  await desktop.getByRole('switch', { name: 'Dark mode', checked: true }).waitFor();
+  await desktop.getByRole('button', { name: 'Use system theme' }).click();
+  await desktop.locator('html:not([data-theme])').waitFor({ state: 'attached' });
+  assert.equal((await desktop.evaluate(palette))[0], 'light');
   if (process.env.TALLY_SCREENSHOT_PATH) await desktop.screenshot({ path: process.env.TALLY_SCREENSHOT_PATH, fullPage: true });
   await desktop.close();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'dark' });
@@ -90,6 +100,29 @@ try {
   await rider.getByRole('heading', { name: 'Your ride. Your ticket.' }).waitFor();
   assert.equal(await rider.getByRole('button', { name: 'Continue to test checkout' }).count(), 0);
   const widthFits = () => document.documentElement.scrollWidth <= innerWidth;
+  const menuButton = rider.getByRole('button', { name: 'Menu', exact: true });
+  const menuNav = rider.getByRole('navigation', { name: 'Mobile navigation' });
+  await menuButton.click();
+  await menuNav.waitFor();
+  assert.equal(await menuButton.getAttribute('aria-expanded'), 'true');
+  assert.equal(await rider.evaluate(widthFits), true);
+  await rider.getByRole('switch', { name: 'Dark mode', checked: true }).waitFor();
+  await rider.getByRole('switch', { name: 'Dark mode' }).click();
+  await rider.locator('html[data-theme="light"]').waitFor({ state: 'attached' });
+  assert.equal((await rider.evaluate(palette))[0], 'light');
+  await rider.getByRole('button', { name: 'Use system theme' }).click();
+  await rider.locator('html:not([data-theme])').waitFor({ state: 'attached' });
+  assert.equal((await rider.evaluate(palette))[0], 'dark');
+  await rider.keyboard.press('Escape');
+  await menuNav.waitFor({ state: 'hidden' });
+  assert.equal(await menuButton.evaluate(button => document.activeElement === button), true);
+  await menuButton.click();
+  await menuNav.getByRole('link', { name: 'Driver' }).click();
+  await rider.waitForURL('**/driver');
+  await menuNav.waitFor({ state: 'hidden' });
+  await rider.getByRole('link', { name: 'Back to home' }).click();
+  await rider.waitForURL(origin + '/');
+
   assert.equal(await rider.evaluate(widthFits), true);
   await rider.getByRole('link', { name: 'Driver scanner', exact: true }).click();
   await rider.waitForURL('**/driver');
@@ -153,7 +186,7 @@ try {
   await rider.getByRole('heading', { name: 'Already used' }).waitFor();
   assert.equal(await rider.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
 
-  console.log('Passed: mocked checkout → rider QR → camera redemption → repeat rejection; auth, origin, camera cleanup, automatic theme switching, and empty/error selector states verified.');
+  console.log('Passed: mocked checkout → rider QR → camera redemption → repeat rejection; auth, origin, camera cleanup, system/manual theme, persisted overrides, mobile menu navigation, and empty/error selector states verified.');
 } finally {
   await browser?.close();
   if (next && next.exitCode === null) {
