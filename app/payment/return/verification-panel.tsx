@@ -2,20 +2,16 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import QRCode from 'qrcode';
-
-type Ticket = { id: string; expiresAt: string; redeemedAt: string | null };
+import { formatExpiry, passHeight, passWidth, renderTicket, type Ticket } from './ticket-image';
 
 export function VerificationPanel({reference}: {reference?: string}) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [ticket, setTicket] = useState<Ticket>();
-  const [qr, setQr] = useState('');
+  const [pass, setPass] = useState('');
   const [showTicket, setShowTicket] = useState(false);
   const [expired, setExpired] = useState(false);
-  const [downloadError, setDownloadError] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
-  const qrImage = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
     if (!ticket) return;
@@ -39,7 +35,7 @@ export function VerificationPanel({reference}: {reference?: string}) {
         const next: Ticket = result.ticket;
         const hasExpired = Date.parse(next.expiresAt) <= Date.now();
         if (!next.redeemedAt && !hasExpired) {
-          setQr(await QRCode.toDataURL(next.id, {scale: 10, margin: 4}));
+          setPass(await renderTicket(next));
         }
         setExpired(hasExpired);
         setTicket(next);
@@ -50,49 +46,9 @@ export function VerificationPanel({reference}: {reference?: string}) {
   }
 
   const usable = Boolean(ticket && !ticket.redeemedAt && !expired);
-  const expires = ticket ? new Date(ticket.expiresAt).toLocaleString(undefined, {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Lagos',
-  }) + ' WAT' : '';
+  const expires = ticket ? formatExpiry(ticket.expiresAt) : '';
 
-  function downloadTicket() {
-    if (!ticket || !usable || Date.parse(ticket.expiresAt) <= Date.now()) return;
-    setDownloadError('');
-    const canvas = document.createElement('canvas');
-    canvas.width = 640;
-    canvas.height = 704;
-    const ctx = canvas.getContext('2d');
-    const image = qrImage.current;
-    if (!ctx || !image?.complete || !image.naturalWidth) {
-      setDownloadError('Could not save the image. You can still show the QR on this screen.');
-      return;
-    }
-    ctx.fillStyle = '#f8f5e8';
-    ctx.fillRect(0, 0, 640, 704);
-    ctx.fillStyle = '#15251d';
-    ctx.fillRect(0, 0, 640, 138);
-    ctx.fillStyle = '#cefa79';
-    ctx.font = 'bold 42px system-ui, sans-serif';
-    ctx.fillText('Tally Pay', 40, 63);
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 21px system-ui, sans-serif';
-    ctx.fillText('TEST BOARDING TICKET', 40, 107);
-    ctx.drawImage(image, Math.floor((640 - image.naturalWidth) / 2), 155);
-    ctx.fillStyle = '#15251d';
-    ctx.font = 'bold 24px system-ui, sans-serif';
-    ctx.fillText('Show this ticket to your driver', 40, 585);
-    ctx.font = '20px system-ui, sans-serif';
-    ctx.fillText('Single use · Expires ' + expires, 40, 621, 560);
-    ctx.font = '19px monospace';
-    ctx.fillText(ticket.id, 40, 665);
-    const link = document.createElement('a');
-    link.href = canvas.toDataURL('image/png');
-    link.download = 'tally-pay-ticket.png';
-    document.body.append(link);
-    link.click();
-    link.remove();
-  }
-
-  return <main id="content" className="wrap work-page rider-page">
+  return <main id="content" className={'wrap work-page rider-page' + (showTicket && usable ? ' ticket-view' : '')}>
     <Link className="back" href="/rider">Back to rider checkout</Link>
     <div className="work-grid">
       <div className="work-intro">
@@ -105,27 +61,27 @@ export function VerificationPanel({reference}: {reference?: string}) {
           <li aria-current={showTicket ? 'step' : undefined}><b>03</b> Show your ticket</li>
         </ol>
       </div>
-      <section className="panel work-panel" aria-labelledby="ticket-title">
+      {showTicket && usable && ticket ? <section className="ticket-display" aria-label="Your boarding ticket">
+        <figure className="ticket-art">
+          <picture><img src={pass} width={passWidth} height={passHeight} alt="Boarding ticket QR code" /></picture>
+          <figcaption className="ticket-caption">
+            Tally Pay test ticket. {ticket.origin} → {ticket.destination}. Single use.
+            Valid until {expires}. Ticket ID: <code>{ticket.id}</code>
+          </figcaption>
+        </figure>
+        <a className="button primary wide ticket-action" href={pass} download="tally-pay-ticket.png">Download ticket</a>
+      </section> : <section className="panel work-panel" aria-labelledby="ticket-title">
         <span className="tag">NOVAC TEST MODE</span>
         <h2 id="ticket-title">{showTicket ? 'Your boarding ticket' : 'Payment status'}</h2>
         {!reference && <Link className="button primary" href="/rider">Go to rider checkout</Link>}
         {reference && !ticket && <button className="button primary wide" disabled={busy} onClick={verify}>Check payment status</button>}
         {reference && <p role="status">{message}</p>}
-        {ticket && usable && !showTicket && <button className="button primary wide ticket-action" onClick={() => setShowTicket(true)}>Show your ticket</button>}
-        {ticket && (showTicket || !usable) && <section className="boarding-pass" aria-label="Test boarding ticket">
-          <h3>{ticket.redeemedAt ? 'Already used' : usable ? 'Test boarding ticket' : 'Ticket expired'}</h3>
-          {usable && <>
-            <p>Each ticket can only be used once.</p>
-            <picture><img ref={qrImage} src={qr} width={240} height={240} alt="Boarding ticket QR code" /></picture>
-            <p>Ticket ID: <code>{ticket.id}</code></p>
-          </>}
+        {ticket && usable && <button className="button primary wide ticket-action" onClick={() => setShowTicket(true)}>Show your ticket</button>}
+        {ticket && !usable && <section className="boarding-pass" aria-label="Test boarding ticket">
+          <h3>{ticket.redeemedAt ? 'Already used' : 'Ticket expired'}</h3>
           <p>Expires: {expires}</p>
-          {usable && <>
-            <button className="button primary wide ticket-action" onClick={downloadTicket}>Download ticket (PNG)</button>
-            {downloadError && <p role="status">{downloadError}</p>}
-          </>}
         </section>}
-      </section>
+      </section>}
     </div>
   </main>;
 }

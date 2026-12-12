@@ -103,7 +103,6 @@ p[role=status]:empty { margin: 0; }
 .scan-valid { background: var(--scan-pass-bg); }
 .scan-invalid { background: var(--scan-fail-bg); }
 .boarding-pass { border: var(--line); border-radius: 12px; padding: 1rem; background: var(--paper); margin-top: 1rem; }
-.boarding-pass img { display: block; width: min(100%, 240px); height: auto; margin: .75rem auto; }
 .boarding-pass p { margin-top: .4rem; }
 code { overflow-wrap: anywhere; }
 @media (max-width: 740px) {
@@ -231,4 +230,14 @@ code { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .theme-knob { transition: none; } }
 
 .ticket-action { margin-top: .85rem; }
-.boarding-pass code { overflow-wrap: anywhere; }
+
+
+.ticket-display { width: min(100%, 26rem); justify-self: center; }
+.ticket-art { margin: 0; }
+.ticket-art img { display: block; width: 100%; height: auto; border-radius: 10px; }
+.ticket-caption { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 740px) {
+  .ticket-view .progress-list { display: none; }
+  .ticket-view .work-intro h1 { font-size: clamp(2.25rem, 8vw, 3rem); }
+  .ticket-view .work-intro p { margin-bottom: 0; }
+}

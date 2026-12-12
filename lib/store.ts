@@ -8,7 +8,7 @@ export interface Database extends Queryable {
 }
 export type Route = { id: string; origin: string; destination: string; fareMinor: number; currency: 'NGN'; isDemo: boolean };
 type Attempt = { reference: string; routeId: string; fareMinor: number; currency: 'NGN'; mode: 'test'; status: 'pending' | 'failed' | 'verified' };
-export type Ticket = { id: string; expiresAt: Date; redeemedAt: Date | null };
+export type Ticket = { id: string; expiresAt: Date; redeemedAt: Date | null; origin: string; destination: string };
 
 export type ScanResult =
   | { status: 'accepted'; origin: string; destination: string }
@@ -16,7 +16,12 @@ export type ScanResult =
 
 const routeColumns = 'id, origin, destination, fare_minor AS "fareMinor", currency, is_demo AS "isDemo"';
 const attemptColumns = 'reference, route_id AS "routeId", fare_minor AS "fareMinor", currency, provider_mode AS mode, status';
-const ticketColumns = 'id, expires_at AS "expiresAt", redeemed_at AS "redeemedAt"';
+async function verifiedTicket(db: Queryable, reference: string, buyerHash: string) {
+  return (await db.rows<Ticket>(`SELECT t.id, t.expires_at AS "expiresAt", t.redeemed_at AS "redeemedAt", r.origin, r.destination
+    FROM tally_pay.tickets t JOIN tally_pay.payment_attempts p ON p.reference = t.payment_reference
+    JOIN tally_pay.routes r ON r.id = p.route_id
+    WHERE p.reference = $1 AND p.buyer_hash = $2 AND p.status = 'verified'`, [reference, buyerHash]))[0];
+}
 
 export function createStore(db: Database) {
   return {
@@ -37,11 +42,7 @@ export function createStore(db: Database) {
       await db.rows(`UPDATE tally_pay.payment_attempts SET status = 'failed'
         WHERE reference = $1 AND buyer_hash = $2 AND status = 'pending'`, [reference, buyerHash]);
     },
-    async ticket(reference: string, buyerHash: string) {
-      return (await db.rows<Ticket>(`SELECT t.id, t.expires_at AS "expiresAt", t.redeemed_at AS "redeemedAt"
-        FROM tally_pay.tickets t JOIN tally_pay.payment_attempts p ON p.reference = t.payment_reference
-        WHERE p.reference = $1 AND p.buyer_hash = $2 AND p.status = 'verified'`, [reference, buyerHash]))[0];
-    },
+    ticket: (reference: string, buyerHash: string) => verifiedTicket(db, reference, buyerHash),
     async redeem(id: string): Promise<ScanResult> {
       return db.transaction(async tx => {
         // Serialize two drivers scanning the same QR. Read the clock after acquiring the lock.
@@ -70,13 +71,13 @@ export function createStore(db: Database) {
         const lock = await tx.rows<Attempt>(`SELECT ${attemptColumns} FROM tally_pay.payment_attempts
           WHERE reference = $1 AND buyer_hash = $2 FOR UPDATE`, [reference, buyerHash]);
         if (!lock.length) throw new Error('Payment attempt is unavailable');
-        const existing = (await tx.rows<Ticket>(`SELECT ${ticketColumns} FROM tally_pay.tickets
-          WHERE payment_reference = $1`, [reference]))[0];
+        const existing = await verifiedTicket(tx, reference, buyerHash);
         if (existing) return existing;
         await tx.rows(`UPDATE tally_pay.payment_attempts SET status = 'verified', verified_at = now()
           WHERE reference = $1`, [reference]);
-        const created = (await tx.rows<Ticket>(`INSERT INTO tally_pay.tickets (id, payment_reference, expires_at)
-          VALUES ($1, $2, now() + interval '2 hours') RETURNING ${ticketColumns}`, [randomUUID(), reference]))[0];
+        await tx.rows(`INSERT INTO tally_pay.tickets (id, payment_reference, expires_at)
+          VALUES ($1, $2, now() + interval '2 hours')`, [randomUUID(), reference]);
+        const created = await verifiedTicket(tx, reference, buyerHash);
         if (!created) throw new Error('Ticket issuance failed');
         return created;
       });

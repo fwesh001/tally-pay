@@ -156,20 +156,28 @@ try {
   assert.equal(await rider.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
   await showTicket.click();
   assert.match(await currentStep.textContent(), /Show your ticket/);
+  assert.match(await rider.locator('figcaption').textContent(), /Demo Stop A → Demo Stop B/);
   assert.equal(await rider.getByRole('heading', { name: 'Show your ticket' }).evaluate(el => el === document.activeElement), true);
   assert.equal(await rider.evaluate(widthFits), true);
   const qr = rider.getByRole('img', { name: 'Boarding ticket QR code' });
+  if (process.env.TALLY_PASS_SCREENSHOT) await rider.screenshot({ path: process.env.TALLY_PASS_SCREENSHOT, fullPage: true });
+  await rider.setViewportSize({ width: 1440, height: 900 });
+  assert.equal(await currentStep.isVisible(), true);
+  assert.equal(await rider.evaluate(widthFits), true);
+  assert.ok((await qr.boundingBox()).x > (await currentStep.boundingBox()).x);
+  await rider.setViewportSize({ width: 390, height: 844 });
   await qr.waitFor();
   const ticket = await rider.locator('code').textContent();
   assert.match(ticket, /^[a-f0-9-]{36}$/);
 
   const [download] = await Promise.all([
-    rider.waitForEvent('download'), rider.getByRole('button', { name: 'Download ticket (PNG)' }).click(),
+    rider.waitForEvent('download'), rider.getByRole('link', { name: 'Download ticket', exact: true }).click(),
   ]);
   assert.equal(download.suggestedFilename(), 'tally-pay-ticket.png');
   const png = await readFile(await download.path());
   assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
   const qrSource = 'data:image/png;base64,' + png.toString('base64');
+  assert.equal(await qr.getAttribute('src'), qrSource, 'the displayed pass is the downloaded image');
   const savedImage = await rider.evaluate(async src => {
     const image = new Image();
     image.src = src;
@@ -195,7 +203,7 @@ try {
     navigator.mediaDevices.getUserMedia = async () => {
       const canvas = document.createElement('canvas');
       canvas.width = 640;
-      canvas.height = 704;
+      canvas.height = 760;
       const img = new Image();
       img.src = source;
       await img.decode();
