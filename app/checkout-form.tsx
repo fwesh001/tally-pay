@@ -7,16 +7,18 @@ const formatFare = (fare: number) => new Intl.NumberFormat('en-NG', {style:'curr
 
 export function CheckoutForm() {
   const [routes, setRoutes] = useState<Route[]>([]);
-  const [message, setMessage] = useState('Loading demo routes…');
+  const [routeStatus, setRouteStatus] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');
+  const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     fetch('/api/routes', { signal: controller.signal }).then(async response => {
-      if (!response.ok) throw new Error('The demo route is not configured yet.');
+      if (!response.ok) throw new Error('Route request failed');
       const result = await response.json();
+      if (!Array.isArray(result.routes)) throw new Error('Invalid route response');
       setRoutes(result.routes);
-      setMessage(result.routes.length ? '' : 'No routes are available.');
-    }).catch(error => { if (!controller.signal.aborted) setMessage(error.message); });
+      setRouteStatus(result.routes.length ? 'ready' : 'empty');
+    }).catch(() => { if (!controller.signal.aborted) setRouteStatus('error'); });
     return () => controller.abort();
   }, []);
 
@@ -42,12 +44,23 @@ export function CheckoutForm() {
     }
   }
 
+  const routeHint = {
+    loading: 'Loading demo routes…',
+    ready: '',
+    empty: 'No rides available',
+    error: 'Couldn’t load rides',
+  }[routeStatus];
+
   return <form onSubmit={submit} className="checkout-form">
-    <label>Ride<select name="routeId" required disabled={!routes.length}>
+    <label>Ride<select name="routeId" required disabled={!routes.length} aria-describedby="ride-status">
+      {!routes.length && <option value="">{routeHint}</option>}
       {routes.map(route => <option key={route.id} value={route.id}>
         {route.origin} → {route.destination} · {formatFare(route.fareMinor)}{route.isDemo ? ' (demo)' : ''}
       </option>)}
     </select></label>
+    <p id="ride-status" className="ride-status" role="status">
+      {routeStatus === 'error' ? 'Refresh the page to try again.' : routeHint}
+    </p>
     <div className="field-pair"><label>First name<input name="firstName" maxLength={60} required autoComplete="given-name" /></label>
     <label>Last name<input name="lastName" maxLength={60} required autoComplete="family-name" /></label></div>
     <label>Test email<input type="email" name="email" maxLength={254} required autoComplete="email" /></label>

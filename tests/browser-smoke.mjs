@@ -47,13 +47,22 @@ try {
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'],
   });
-  const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
   await desktop.goto(origin);
   await desktop.getByRole('heading', { name: 'Your ride. Your ticket.' }).waitFor();
   assert.equal(await desktop.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  const palette = () => {
+    const style = getComputedStyle(document.documentElement);
+    return [style.colorScheme, style.backgroundColor, style.color];
+  };
+  assert.deepEqual(await desktop.evaluate(palette), ['light', 'rgb(248, 245, 232)', 'rgb(21, 37, 29)']);
+  await desktop.emulateMedia({ colorScheme: 'dark' });
+  assert.deepEqual(await desktop.evaluate(palette), ['dark', 'rgb(16, 27, 22)', 'rgb(238, 245, 237)']);
+  await desktop.emulateMedia({ colorScheme: 'light' });
+  assert.equal((await desktop.evaluate(palette))[0], 'light');
   if (process.env.TALLY_SCREENSHOT_PATH) await desktop.screenshot({ path: process.env.TALLY_SCREENSHOT_PATH, fullPage: true });
   await desktop.close();
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'dark' });
   await context.route(/^https?:\/\//, async route => {
     const url = new URL(route.request().url());
     if (url.origin === origin) return route.continue();
@@ -62,6 +71,19 @@ try {
     }
     await route.abort('blockedbyclient');
   });
+
+  const routeCheck = await context.newPage();
+  for (const [status, fixture, label] of [[200, { routes: [] }, 'No rides available'],
+    [503, { error: 'Unavailable' }, 'Couldn’t load rides']]) {
+    const routeUrl = origin + '/api/routes';
+    await routeCheck.route(routeUrl, route => route.fulfill({ status, json: fixture }));
+    await routeCheck.goto(origin + '/rider');
+    await routeCheck.getByRole('option', { name: label }).waitFor({ state: 'attached', timeout: 5000 });
+    assert.equal(await routeCheck.getByRole('combobox', { name: 'Ride' }).isEnabled(), false);
+    assert.equal(await routeCheck.getByRole('button', { name: 'Continue to test checkout' }).isEnabled(), false);
+    await routeCheck.unroute(routeUrl);
+  }
+  await routeCheck.close();
 
   const rider = await context.newPage();
   await rider.goto(origin);
@@ -77,6 +99,7 @@ try {
   await rider.getByRole('link', { name: 'Back to home' }).click();
   await rider.getByRole('link', { name: 'Get a ticket', exact: true }).click();
   await rider.waitForURL('**/rider');
+  assert.equal(await rider.evaluate(() => getComputedStyle(document.querySelector('select')).colorScheme), 'dark');
   assert.equal(await rider.evaluate(widthFits), true);
   await rider.getByLabel('First name').fill('Demo');
   await rider.getByLabel('Last name').fill('Rider');
@@ -130,7 +153,7 @@ try {
   await rider.getByRole('heading', { name: 'Already used' }).waitFor();
   assert.equal(await rider.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
 
-  console.log('Passed: mocked checkout → rider QR → camera redemption → repeat rejection; auth, origin, and camera cleanup verified.');
+  console.log('Passed: mocked checkout → rider QR → camera redemption → repeat rejection; auth, origin, camera cleanup, automatic theme switching, and empty/error selector states verified.');
 } finally {
   await browser?.close();
   if (next && next.exitCode === null) {
