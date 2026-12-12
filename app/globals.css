@@ -24,7 +24,7 @@ p { line-height: 1.55; }
 .site-header { border-bottom: var(--line); background: var(--white); }
 .header-inner, .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 70px; }
 .brand { display: inline-flex; align-items: center; gap: .65rem; font-weight: 950; font-size: 1.28rem; letter-spacing: -.055em; text-decoration: none; white-space: nowrap; }
-.brand-mark { display: grid; place-items: center; width: 34px; aspect-ratio: 1; background: var(--lime); border: var(--line); border-radius: 8px; box-shadow: 2px 2px var(--ink); }
+.brand-mark { display: block; flex: none; width: 34px; height: 34px; border: var(--line); border-radius: 8px; box-shadow: 2px 2px var(--ink); }
 nav { display: flex; gap: clamp(.8rem, 3vw, 2.1rem); }
 nav a { font-weight: 750; text-decoration: none; padding-block: .6rem; }
 nav a:hover { text-decoration: underline; }
