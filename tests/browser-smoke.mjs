@@ -275,6 +275,10 @@ try {
     return { pixels: Array.from(ctx.getImageData(0, 0, canvas.width, canvas.height).data), width: canvas.width, height: canvas.height };
   }, qrSource);
   assert.equal(jsQR(new Uint8ClampedArray(savedImage.pixels), savedImage.width, savedImage.height)?.data, ticket);
+  const passPixel = (x, y) => savedImage.pixels.slice((y * savedImage.width + x) * 4, (y * savedImage.width + x) * 4 + 4);
+  assert.deepEqual(passPixel(70, 592), [37, 51, 44, 255], 'dark road replaces the divider');
+  assert.deepEqual(passPixel(320, 599), [206, 250, 121, 255], 'lime shuttle sits on the road');
+
   const scanRequest = (key, requestOrigin) => fetch(origin + '/api/driver/scans', {
     method: 'POST', headers: { origin: requestOrigin, authorization: 'Bearer ' + key, 'content-type': 'application/json' },
     body: JSON.stringify({ ticketId: ticket }),

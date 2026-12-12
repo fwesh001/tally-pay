@@ -25,6 +25,64 @@ async function loadImage(src: string) {
   return image;
 }
 
+function drawShuttleRoad(ctx: CanvasRenderingContext2D, y: number) {
+  ctx.save();
+  ctx.translate(passWidth / 2, y);
+
+  // Keep the whole divider below the QR so its white margin stays clean.
+  ctx.fillStyle = '#25332c';
+  ctx.fillRect(-passWidth / 2, -9, passWidth, 18);
+  ctx.strokeStyle = '#f8f5e8';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([12, 10]);
+  ctx.beginPath();
+  ctx.moveTo(-passWidth / 2 + 14, 0);
+  ctx.lineTo(passWidth / 2 - 14, 0);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#cefa79';
+  ctx.strokeStyle = '#15251d';
+  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-39, 9);
+  ctx.lineTo(-39, -13);
+  ctx.quadraticCurveTo(-39, -20, -32, -20);
+  ctx.lineTo(22, -20);
+  ctx.quadraticCurveTo(36, -20, 41, -8);
+  ctx.lineTo(44, 0);
+  ctx.quadraticCurveTo(46, 9, 39, 9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#b6deff';
+  ctx.fillRect(-31, -14, 14, 10);
+  ctx.fillRect(-13, -14, 14, 10);
+  ctx.fillRect(5, -14, 14, 10);
+  ctx.beginPath();
+  ctx.moveTo(23, -14);
+  ctx.quadraticCurveTo(32, -13, 36, -4);
+  ctx.lineTo(23, -4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#fffdf5';
+  ctx.fillRect(36, 1, 6, 4);
+
+  for (const x of [-23, 26]) {
+    ctx.fillStyle = '#15251d';
+    ctx.beginPath();
+    ctx.arc(x, 10, 7, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#f8f5e8';
+    ctx.beginPath();
+    ctx.arc(x, 10, 2.5, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 /** One image for both the visible boarding pass and the download. */
 export async function renderTicket(ticket: Ticket) {
   const qr = await loadImage(await QRCode.toDataURL(ticket.id, { scale: 10, margin: 4 }));
@@ -61,21 +119,7 @@ export async function renderTicket(ticket: Ticket) {
   ctx.fillText(ticket.origin + ' → ' + ticket.destination, 38, 163, 564);
 
   ctx.drawImage(qr, Math.floor((passWidth - qr.width) / 2), 204);
-  const tearY = 598;
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 2;
-  ctx.setLineDash([8, 8]);
-  ctx.beginPath();
-  ctx.moveTo(15, tearY);
-  ctx.lineTo(passWidth - 15, tearY);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  for (const x of [0, passWidth]) {
-    ctx.fillStyle = ink;
-    ctx.beginPath();
-    ctx.arc(x, tearY, 14, 0, 2 * Math.PI);
-    ctx.fill();
-  }
+  drawShuttleRoad(ctx, 598);
 
   ctx.fillStyle = ink;
   ctx.font = 'bold 23px system-ui, sans-serif';
