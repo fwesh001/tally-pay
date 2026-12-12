@@ -30,16 +30,38 @@ function drawShuttleRoad(ctx: CanvasRenderingContext2D, y: number) {
   ctx.translate(passWidth / 2, y);
 
   // Keep the whole divider below the QR so its white margin stays clean.
-  ctx.fillStyle = '#25332c';
+  ctx.save();
+  // Uneven chips at the margins, softened so the road dissolves into the paper.
+  const chipped: [number, number][] = [
+    [-256, -9], [256, -9], [270, -7], [278, -9], [287, -5], [304, -5],
+    [295, -1], [309, 1], [296, 4], [300, 7], [282, 7], [273, 9],
+    [-257, 9], [-270, 7], [-283, 9], [-291, 5], [-305, 6], [-296, 2],
+    [-309, -1], [-296, -3], [-301, -7], [-284, -6], [-274, -9],
+  ];
+  ctx.beginPath();
+  ctx.moveTo(...chipped[0]);
+  for (const [x, edgeY] of chipped.slice(1)) ctx.lineTo(x, edgeY);
+  ctx.closePath();
+  ctx.clip();
+
+  const edgeFade = (color: string) => {
+    const gradient = ctx.createLinearGradient(-passWidth / 2, 0, passWidth / 2, 0);
+    gradient.addColorStop(0, color + '00');
+    gradient.addColorStop(.10, color);
+    gradient.addColorStop(.90, color);
+    gradient.addColorStop(1, color + '00');
+    return gradient;
+  };
+  ctx.fillStyle = edgeFade('#25332c');
   ctx.fillRect(-passWidth / 2, -9, passWidth, 18);
-  ctx.strokeStyle = '#f8f5e8';
+  ctx.strokeStyle = edgeFade('#f8f5e8');
   ctx.lineWidth = 2;
   ctx.setLineDash([12, 10]);
   ctx.beginPath();
   ctx.moveTo(-passWidth / 2 + 14, 0);
   ctx.lineTo(passWidth / 2 - 14, 0);
   ctx.stroke();
-  ctx.setLineDash([]);
+  ctx.restore();
 
   ctx.fillStyle = '#cefa79';
   ctx.strokeStyle = '#15251d';

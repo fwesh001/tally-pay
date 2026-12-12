@@ -278,6 +278,13 @@ try {
   const passPixel = (x, y) => savedImage.pixels.slice((y * savedImage.width + x) * 4, (y * savedImage.width + x) * 4 + 4);
   assert.deepEqual(passPixel(70, 592), [37, 51, 44, 255], 'dark road replaces the divider');
   assert.deepEqual(passPixel(320, 599), [206, 250, 121, 255], 'lime shuttle sits on the road');
+  for (const x of [49, 591]) {
+    const [red] = passPixel(x, 596);
+    assert.ok(red > 37 && red < 248, 'road fades into the cream at each end');
+  }
+  assert.deepEqual(passPixel(20, 590), [248, 245, 232, 255], 'left chip reveals the paper');
+  assert.deepEqual(passPixel(620, 590), [248, 245, 232, 255], 'right chip reveals the paper');
+
 
   const scanRequest = (key, requestOrigin) => fetch(origin + '/api/driver/scans', {
     method: 'POST', headers: { origin: requestOrigin, authorization: 'Bearer ' + key, 'content-type': 'application/json' },
