@@ -1,44 +1,39 @@
-# Tally Pay | Build tasks
+# Tally Pay | Progress and roadmap
 
-**Submission: Tuesday, 15 December 2026 at 11:59 PM.** Aim to have the demo recorded on Monday so Tuesday is for fixes and submission.
+**Last updated: 13 December 2026.** [Builders Jam submission](https://build.gdgoau.com/): Tuesday, 15 December at 11:59 PM, per the organizer schedule. Aim to record the demo on Monday so Tuesday is for fixes and submission.
 
-## First demo
+[Live demo](https://tally-pay-five.vercel.app/) · [Driver scanner](https://tally-pay-five.vercel.app/driver) · [Setup and API docs](README.md)
 
-One OAU shuttle route and fare. A student pays through Novac, gets one QR ticket after the backend verifies the payment, and boards when a driver scans it. A second scan shows **Already used**. Label any sample route or fare as demo data.
+## Built and verified
 
-## Work split
+- [x] **Rider checkout:** choose a demo shuttle route and pay through Novac test mode. The backend checks the payment reference, fare, currency and mode before issuing a ticket. A verified payment issues at most one ticket.
+- [x] **Boarding pass:** one downloadable PNG with a QR and a short boarding code. The rider can copy the code. The long ticket ID isn’t shown.
+- [x] **Driver scanner:** scan the QR or type/paste the six-character code. Both check the same ticket. A second redemption is rejected; expired tickets are not admitted. The demo uses a shared operator key; individual accounts aren’t built.
+- [x] **Deployment:** Vercel serves the app and API; Supabase stores payment attempts and tickets. The boarding-code migration is applied. The live app still uses the sample route and fare and accepts **test payments only**.
+- [x] **Verification:** Zabdiel completed a Novac sandbox checkout in the deployed app. The latest audited app passed 14 automated tests and the browser flow with mocked Novac, including replay rejection. The latest UI still needs a live two-phone rehearsal with the team.
 
-| Owner | Deliverable |
-| --- | --- |
-| Zabdiel | Own frontend and backend: rider screens, Novac checkout and verification, QR tickets, driver scanner, single-use redemption, and deployment. |
-| Samuel | Confirm one campus route and fare, review the code, and test the student-to-driver flow now. Confirm the judging payment mode and own submission. |
-| Victor | When available, run focused QA on pending payments, expired tickets, and repeat scans. Don't block the build on his availability. |
+## Before submission
 
-Samuel or Victor can prepare the PowerPoint and record the working demo. Prioritize the video and walkthrough over slides.
+| Priority | Owner | Remaining work |
+| --- | --- | --- |
+| Blocker | Samuel | Ask organizers whether a Novac-verified **sandbox** payment counts and how judges should access the private repo. Confirm all three teammates are registered and their Novac screenshots are in. Keep the repo private unless the team approves a change. |
+| Demo accuracy | Samuel | Confirm one OAU route and fare. If not confirmed or approved for the demo, keep the route and fare clearly labeled as examples. |
+| First code fix | Zabdiel | Add server-side checkout rate limits and a cooldown per payment reference. Keep the same-payment retry path and show a clear retry message. Allow for students sharing one campus Wi-Fi IP. |
+| Rehearsal and QA | Zabdiel + Samuel; Victor helps with QA | Run one sandbox checkout on a rider phone, open the saved pass, and scan it on a driver phone. Try the short code against the same ticket and confirm it says **Already used**. Check an expired ticket and pending payment as well. No need for Victor to be available before starting. |
+| Demo and handoff | Samuel leads; Victor can help record | Record the working flow without exposing the driver key. Test the repo, live app and video links from a second account. Submit the name, what it does, the problem it solves, the repo, the live URL and the demo. Slides are optional. |
+| If there’s rehearsal time | Zabdiel | Add Content Security Policy in report-only mode first. Rehearse checkout, theme, QR camera and PNG download before enforcing it. Don’t change the security policy just before recording without a retest. |
 
-## Build order
+GitHub access: Samuel can read the private repo; Victor can write. That does not grant judges access. A short demo can show the campus boarding problem, test payment, saved pass, successful scan and rejected repeat in that order.
 
-- [x] **Saturday:** Scaffold the app, seed one demo route, and verify checkout-to-ticket issuance with mocked Novac responses on `dot/tally-pay`.
-- [x] **Saturday:** Connect rider checkout and driver scanning. Verify the full mock flow in Chromium, including rejection of a second scan.
-- [ ] **Next:** Samuel reviews the flow, confirms the OAU route and fare, and the team completes Novac signup when he is back.
-- [ ] **Sunday:** Complete one real Novac **sandbox** checkout and deploy the demo. Samuel confirms whether test mode counts for judging or live keys are required.
-- [ ] **Monday:** Rehearse and record the demo: successful checkout → verified ticket → first scan accepted → second scan rejected. Only add a small operator summary if the core flow already works.
-- [ ] **Tuesday:** Check the repo and demo links from another account and submit the project name, what it does, the problem it solves, the repository, a live link if available, and the demo.
+## Next builds for a real OAU pilot
 
-## Accounts and deployment
+1. **Approve a small pilot before onboarding drivers.** Start with one route, two or three drivers and one coordinator. Confirm who can approve the route and fare, whose merchant account receives the fares, who handles refunds and support, and which phones and connections drivers actually use.
+2. **Invite-only driver accounts.** The coordinator approves drivers and assigns a route. Give each driver a single-use setup invitation and let them sign in with a passkey where supported, with coordinator-assisted recovery for a lost or shared phone. No public driver signup, long keys to type, or new rider accounts. Verify permissions on the server, let the coordinator revoke access, record which driver redeemed each ticket, and throttle wrong codes per driver without locking out everyone. Keep QR and code tied to the same single-use ticket. Retire the shared key from the pilot deployment.
+3. **Live payment readiness.** Keep test and live keys, records and deployment settings separate. The sandbox account and checkout do not prove that payouts are ready. The approved merchant needs [Novac’s live-account verification](https://developer.novacpayment.com/docs/getting-started/create-merchant-account); then validate live payment confirmation, duplicates, refunds/reversals, and settlement reconciliation. Agree who owns support and how the team turns off new checkouts if something goes wrong. Do not switch on real fares until those checks pass.
+4. **Pilot operations.** Give the coordinator a small route and boarding summary. Plan for weak connectivity: riders can save the pass, but drivers need a connection for the server to prevent duplicate boarding. Agree an operator fallback before launch. Leave GPS tracking, multiple routes and analytics until the first route works reliably.
 
-- Each teammate needs their own Novac account screenshot for registration. The app uses one merchant account's test keys, configured by Zabdiel. Live payments require a separate decision and an approved merchant account.
-- Vercel hosts the Next.js frontend and API. Supabase hosts Postgres. Apply the database migration once, then configure `DATABASE_URL`, `TALLY_APP_ORIGIN`, `NOVAC_TEST_PUBLIC_KEY`, `NOVAC_TEST_SECRET_KEY`, and `TALLY_DRIVER_KEY` as server-side environment variables. No Vercel or Supabase personal access token is needed by the app.
+## Deployment handoff
 
-## First API contract
-
-| Endpoint | Result |
-| --- | --- |
-| `GET /api/routes` | Returns the demo route and fare. |
-| `POST /api/payment-attempts` | Uses the server's fare, records a reference, and returns the Novac checkout URL. |
-| `POST /api/payment-attempts/:reference/verify` | After the checkout return, checks Novac from the server. Returns pending, failed, or the verified ticket. |
-| `POST /api/driver/scans` | Requires driver access and redeems a valid ticket at most once. |
-
-Issue a ticket only after the Novac reference, requested amount, currency, and payment mode match the recorded transaction. Prevent duplicate ticket creation and make redemption a single database operation. The QR contains an opaque ticket ID, not personal or payment details. Keep provider keys in environment variables and out of Git and WhatsApp. [Novac verification docs](https://developer.novacpayment.com/docs/accept-payment/manage-payment/verify-transaction)
-
-**Not needed for the first demo:** GPS tracking, multiple routes, analytics, elaborate onboarding, or polished animations.
+- Each teammate needs their own Novac account screenshot for registration; the demo app uses one merchant account’s test keys.
+- Keep database, Novac and operator secrets server-side. See the [setup and migration instructions](README.md) for the required variables. The app does not need a Vercel or Supabase personal access token.
+- The server, not the browser or Novac’s return redirect, authorizes ticket issuance. See the [API contract](README.md) and [Novac verification docs](https://developer.novacpayment.com/docs/accept-payment/manage-payment/verify-transaction).
