@@ -54,6 +54,22 @@ try {
   await desktop.goto(origin);
   await desktop.getByRole('heading', { name: 'Your ride. Your ticket.' }).waitFor();
   assert.equal(await desktop.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  const faq = desktop.getByRole('region', { name: 'Before you board.' });
+  const desktopFaqLink = desktop.getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'FAQ', exact: true });
+  await desktopFaqLink.click();
+  await desktop.waitForURL('**/#faq');
+  assert.equal(await faq.locator('details').count(), 6);
+  await faq.getByText('You’ll see the fare after choosing a route, before you pay.').waitFor();
+  assert.equal(await faq.locator('details[open]').count(), 1);
+  const pendingQuestion = faq.locator('summary').filter({ hasText: 'My payment is pending.' });
+  await pendingQuestion.press('Enter');
+  await faq.getByText('No. Tap “Check again” to check the same payment.').waitFor();
+  assert.equal(await faq.locator('details[open]').count(), 1);
+  await pendingQuestion.press('Space');
+  assert.equal(await faq.locator('details[open]').count(), 0);
+  await desktop.evaluate(() => window.scrollTo(0, 0));
+
   async function expectRoad(page, fraction) {
     await page.waitForFunction(fraction => {
       const progress = document.querySelector('.landing-scrollbar')?.getAttribute('aria-valuenow');
@@ -206,7 +222,7 @@ try {
   assert.equal(await rider.getByRole('button', { name: 'Use system theme' }).count(), 0);
   assert.equal(await rider.getByText('ON THE MOVE', { exact: true }).count(), 0);
   assert.equal(await rider.getByText('Theme', { exact: true }).count(), 1);
-  for (const link of ['Home', 'Rider', 'Driver']) {
+  for (const link of ['Home', 'Rider', 'Driver', 'FAQ']) {
     assert.equal(await menuNav.getByRole('link', { name: link, exact: true }).locator('svg[focusable="false"]').count(), 1);
   }
   assert.match(await rider.locator('#mobile-navigation').evaluate(el => getComputedStyle(el).backgroundImage), /repeating-linear-gradient/);
@@ -222,8 +238,23 @@ try {
   assert.equal(await rider.locator('.landing-scrollbar').count(), 0);
   assert.equal(await rider.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), 'auto');
   await menuNav.waitFor({ state: 'hidden' });
-  await rider.getByRole('link', { name: 'Back to home' }).click();
-  await rider.waitForURL(origin + '/');
+  await menuButton.click();
+  await menuNav.getByRole('link', { name: 'FAQ', exact: true }).click();
+  await rider.waitForURL('**/#faq');
+  await menuNav.waitFor({ state: 'hidden' });
+  const mobileFaq = rider.getByRole('region', { name: 'Before you board.' });
+  const faqHeading = mobileFaq.getByRole('heading');
+  await faqHeading.waitFor();
+  await rider.waitForFunction(() => {
+    const heading = document.querySelector('#faq-title').getBoundingClientRect();
+    const header = document.querySelector('.site-header').getBoundingClientRect();
+    return heading.top >= header.bottom && heading.bottom <= innerHeight;
+  });
+  const offlineQuestion = mobileFaq.locator('summary').filter({ hasText: 'Can I use my ticket without internet?' });
+  await offlineQuestion.tap();
+  await mobileFaq.getByText('You can open a downloaded ticket offline. The driver still needs internet to verify it.').waitFor();
+  assert.equal(await mobileFaq.locator('details[open]').count(), 1);
+  assert.equal(await rider.evaluate(widthFits), true);
 
   assert.equal(await rider.evaluate(widthFits), true);
   await rider.getByRole('link', { name: 'Driver scanner', exact: true }).click();
@@ -439,7 +470,7 @@ try {
   await rider.getByRole('heading', { name: 'Already used' }).waitFor();
   assert.equal(await rider.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
 
-  console.log('Passed: mocked checkout → Step 3 → downloaded PNG QR → camera redemption → short-code repeat rejection; auth, origin, camera cleanup, system/manual theme, persisted overrides, mobile menu, reversible landing route, reduced motion, and empty/error selector states verified.');
+  console.log('Passed: mocked checkout → Step 3 → downloaded PNG QR → camera redemption → short-code repeat rejection; auth, origin, camera cleanup, system/manual theme, persisted overrides, mobile menu, accessible FAQ, reversible landing route, reduced motion, and empty/error selector states verified.');
 } finally {
   await browser?.close();
   if (next && next.exitCode === null) {

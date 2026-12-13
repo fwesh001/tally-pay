@@ -7,6 +7,15 @@ const steps = [
   ['03', 'Show your ticket', 'Your driver scans it at boarding. Each ticket works once.'],
 ];
 
+const riderFaq = [
+  ['How much is my ride?', 'You’ll see the fare after choosing a route, before you pay.'],
+  ['My payment is pending. Should I pay again?', 'No. Tap “Check again” to check the same payment.'],
+  ['What do I show the driver?', 'Show your QR ticket. If it won’t scan, read out your six-character boarding code.'],
+  ['Can I use my ticket without internet?', 'You can open a downloaded ticket offline. The driver still needs internet to verify it.'],
+  ['Can I use my ticket twice?', 'No. Each ticket is valid for one boarding and expires at the time shown on it.'],
+  ['Who can verify my ticket?', 'An authorized driver using the Tally Pay scanner.'],
+] as const;
+
 function TicketArtwork() {
   return <div className="hero-art" aria-hidden="true">
     <svg viewBox="0 0 440 365" fill="none" focusable="false">
@@ -58,6 +67,18 @@ export default function Home() {
       <ol className="steps">{steps.map(([n, title, desc]) => <li className="panel" key={n}>
         <span className="step-num">{n}</span><h3>{title}</h3><p>{desc}</p>
       </li>)}</ol>
+    </section>
+    <section className="rider-faq" id="faq" tabIndex={-1} aria-labelledby="faq-title">
+      <span className="tag">RIDER FAQ</span>
+      <h2 id="faq-title">Before you board.</h2>
+      <div className="faq-list">
+        {riderFaq.map(([question, answer], index) =>
+          <details className="faq-item panel" name="rider-faq" key={question} open={index === 0}>
+            <summary>{question}<span className="faq-icon" aria-hidden="true" /></summary>
+            <p>{answer}</p>
+          </details>
+        )}
+      </div>
     </section>
     <section className="driver-callout panel">
       <div><span className="tag">FOR OPERATORS</span><h2>Driving the shuttle?</h2>

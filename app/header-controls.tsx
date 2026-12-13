@@ -25,12 +25,13 @@ function ThemeSwitch({ dark, toggle }: { dark: boolean; toggle: () => void }) {
     </button>;
 }
 
-function NavIcon({ kind }: { kind: 'home' | 'ticket' | 'scan' }) {
+function NavIcon({ kind }: { kind: 'home' | 'ticket' | 'scan' | 'help' }) {
   return <span className={'drop-icon drop-icon-' + kind} aria-hidden="true">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" focusable="false">
       {kind === 'home' && <path d="m3 11 9-7 9 7M5.5 9.5V20h13V9.5M10 20v-6h4v6" />}
       {kind === 'ticket' && <path d="M9 6v2m0 3v2m0 3v2M4 6h16v3a3 3 0 0 0 0 6v3H4v-3a3 3 0 0 0 0-6zM13 10h3m-3 4h3" />}
+      {kind === 'help' && <><circle cx="12" cy="12" r="8.5" /><path d="M9.6 9.6a2.4 2.4 0 1 1 3.8 2c-.9.6-1.4 1.2-1.4 2.1m0 2.4h.01" /></>}
       {kind === 'scan' && <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M8 8h3v3H8zm5 5h3v3h-3zm1-5h2m-8 8h2" />}
     </svg>
   </span>;
@@ -97,6 +98,7 @@ export function HeaderControls() {
       <nav aria-label="Main navigation">
         <Link href="/rider" aria-current={rider ? 'page' : undefined}>Rider</Link>
         <Link href="/driver" aria-current={driver ? 'page' : undefined}>Driver</Link>
+        <Link href="/#faq">FAQ</Link>
       </nav>
       <ThemeSwitch dark={dark} toggle={toggleTheme} />
     </div>
@@ -112,6 +114,7 @@ export function HeaderControls() {
           <Link className="drop-link" href="/" aria-current={pathname === '/' ? 'page' : undefined} onClick={() => setOpen(false)}><NavIcon kind="home" />Home</Link>
           <Link className="drop-link" href="/rider" aria-current={rider ? 'page' : undefined} onClick={() => setOpen(false)}><NavIcon kind="ticket" />Rider</Link>
           <Link className="drop-link" href="/driver" aria-current={driver ? 'page' : undefined} onClick={() => setOpen(false)}><NavIcon kind="scan" />Driver</Link>
+          <Link className="drop-link" href="/#faq" onClick={() => setOpen(false)}><NavIcon kind="help" />FAQ</Link>
         </nav>
         <div className="drop-footer"><span>Theme</span><ThemeSwitch dark={dark} toggle={toggleTheme} /></div>
       </div>
