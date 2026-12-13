@@ -16,14 +16,14 @@
 
 | Priority | Owner | Remaining work |
 | --- | --- | --- |
-| Blocker | Samuel | Ask organizers whether a Novac-verified **sandbox** payment counts and how judges should access the private repo. Confirm all three teammates are registered and their Novac screenshots are in. Keep the repo private unless the team approves a change. |
+| Blocker | Samuel | Ask organizers whether a Novac-verified **sandbox** payment counts. Confirm all three teammates are registered and their Novac screenshots are in. |
 | Demo accuracy | Samuel | Confirm one OAU route and fare. If not confirmed or approved for the demo, keep the route and fare clearly labeled as examples. |
 | First code fix | Zabdiel | Add server-side checkout rate limits and a cooldown per payment reference. Keep the same-payment retry path and show a clear retry message. Allow for students sharing one campus Wi-Fi IP. |
 | Rehearsal and QA | Zabdiel + Samuel; Victor helps with QA | Run one sandbox checkout on a rider phone, open the saved pass, and scan it on a driver phone. Try the short code against the same ticket and confirm it says **Already used**. Check an expired ticket and pending payment as well. No need for Victor to be available before starting. |
 | Demo and handoff | Samuel leads; Victor can help record | Record the working flow without exposing the driver key. Test the repo, live app and video links from a second account. Submit the name, what it does, the problem it solves, the repo, the live URL and the demo. Slides are optional. |
 | If there’s rehearsal time | Zabdiel | Add Content Security Policy in report-only mode first. Rehearse checkout, theme, QR camera and PNG download before enforcing it. Don’t change the security policy just before recording without a retest. |
 
-GitHub access: Samuel can read the private repo; Victor can write. That does not grant judges access. A short demo can show the campus boarding problem, test payment, saved pass, successful scan and rejected repeat in that order.
+GitHub access: the repo is public, so judges can open the code link without an invite. Victor has write access. A short demo can show the campus boarding problem, test payment, saved pass, successful scan and rejected repeat in that order.
 
 ## Next builds for a real OAU pilot
 
