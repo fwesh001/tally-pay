@@ -14,9 +14,11 @@
 
 ## Before submission
 
+**Demo payment mode confirmed (13 December):** Samuel confirmed that a Novac-verified sandbox payment counts for the Builders Jam demo. Use test mode for rehearsal and recording; no real money is required. This does not change the requirements for accepting real fares in a campus pilot.
+
 | Priority | Owner | Remaining work |
 | --- | --- | --- |
-| Blocker | Samuel | Ask organizers whether a Novac-verified **sandbox** payment counts. Confirm all three teammates are registered and their Novac screenshots are in. |
+| Registration | Samuel | Confirm all three teammates are registered and have uploaded their own Novac account screenshots. |
 | Demo accuracy | Samuel | Confirm one OAU route and fare. If not confirmed or approved for the demo, keep the route and fare clearly labeled as examples. |
 | First code fix | Zabdiel | Add server-side checkout rate limits and a cooldown per payment reference. Keep the same-payment retry path and show a clear retry message. Allow for students sharing one campus Wi-Fi IP. |
 | Rehearsal and QA | Zabdiel + Samuel; Victor helps with QA | Run one sandbox checkout on a rider phone, open the saved pass, and scan it on a driver phone. Try the short code against the same ticket and confirm it says **Already used**. Check an expired ticket and pending payment as well. No need for Victor to be available before starting. |
