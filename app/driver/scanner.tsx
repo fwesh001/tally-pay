@@ -12,7 +12,7 @@ const codeText = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, ''
 
 type Notice = { heading: string; detail?: string; tone: 'waiting' | 'accepted' | 'rejected'; nextScan?: boolean };
 
-export function Scanner() {
+export function Scanner({ accountSession = false }: { accountSession?: boolean }) {
   const [key, setKey] = useState('');
   const [canMaskText, setCanMaskText] = useState<boolean | null>(null);
   const [ticket, setTicket] = useState('');
@@ -27,7 +27,7 @@ export function Scanner() {
   const frame = useRef(0);
   const generation = useRef(0);
   const submitting = useRef(false);
-  const keyValid = /^[a-f0-9]{64}$/.test(key);
+  const keyValid = accountSession || /^[a-f0-9]{64}$/.test(key);
   const manualReady = ticket.length === 6;
 
   const releaseCamera = useCallback(() => {
@@ -64,7 +64,7 @@ export function Scanner() {
     try {
       const response = await fetch('/api/driver/scans', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+        headers: accountSession ? { 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
         body: JSON.stringify({ ticketId: raw }),
       });
       const result = await response.json();
@@ -147,11 +147,11 @@ export function Scanner() {
 
   return <>
     {/* The access key is a request token, not a password in the ticket form. */}
-    <label className="driver-access-key">Driver access key
+    {!accountSession && <label className="driver-access-key">Driver access key
       <input type={canMaskText === false ? 'password' : 'text'} autoComplete="off"
         autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={64}
         value={key} disabled={canMaskText === null || busy || camera !== 'off'} onChange={event => setKey(event.target.value.trim())} />
-    </label>
+    </label>}
     <form className="driver-ticket-form" autoComplete="off" onSubmit={submit}>
       <label className="boarding-code-label">Boarding code
         <span className="boarding-code-entry">

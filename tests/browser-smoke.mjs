@@ -470,6 +470,41 @@ try {
   await rider.getByRole('heading', { name: 'Already used' }).waitFor();
   assert.equal(await rider.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
 
+  const account = await context.newPage();
+  await account.goto(origin + '/driver?mode=account');
+  assert.equal(await account.getByRole('button', { name: 'Scan QR' }).count(), 0);
+  assert.equal(await account.evaluate(widthFits), true);
+  const accountKey = account.getByLabel('Demo access key');
+  await accountKey.fill('0'.repeat(64));
+  await account.getByRole('button', { name: 'Sign in as Demo Driver' }).click();
+  await account.getByRole('alert').filter({ hasText: 'Enter the correct driver access key.' }).waitFor();
+  await accountKey.fill(driverKey);
+  await account.getByRole('button', { name: 'Sign in as Demo Driver' }).click();
+  await account.getByRole('heading', { name: 'Signed in as Demo Driver' }).waitFor();
+  const demoCookie = (await context.cookies()).find(cookie => cookie.name === 'tally_demo_driver');
+  assert.equal(demoCookie.httpOnly, true);
+  assert.equal(demoCookie.sameSite, 'Strict');
+  assert.equal(demoCookie.value.includes(driverKey), false);
+  await account.reload();
+  await account.getByRole('heading', { name: 'Signed in as Demo Driver' }).waitFor();
+  await db.exec(`INSERT INTO tally_pay.payment_attempts (reference, buyer_hash, route_id, fare_minor, currency, provider_mode, status, verified_at)
+    VALUES ('demo-account-fixture', repeat('0',64), 'demo-shuttle', 20000, 'NGN', 'test', 'verified', now());
+    INSERT INTO tally_pay.tickets (id, payment_reference, expires_at)
+    VALUES ('54bc78d2-449a-4abe-9e22-3aab006b17c1', 'demo-account-fixture', now() + interval '1 hour');
+    INSERT INTO tally_pay.boarding_codes (ticket_id, code) VALUES ('54bc78d2-449a-4abe-9e22-3aab006b17c1', 'N7M4KX');`);
+  const demoCode = account.getByRole('textbox', { name: 'Boarding code', exact: true });
+  await demoCode.fill('N7M4KX');
+  await account.getByRole('button', { name: 'Redeem ticket' }).click();
+  await account.getByRole('heading', { name: 'Boarding accepted' }).waitFor();
+  await demoCode.fill('N7M4KX');
+  await account.getByRole('button', { name: 'Redeem ticket' }).click();
+  await account.getByRole('heading', { name: 'Already used' }).waitFor();
+  await account.getByRole('button', { name: 'Sign out' }).click();
+  await account.getByRole('button', { name: 'Sign in as Demo Driver' }).waitFor();
+  assert.equal(await account.getByRole('button', { name: 'Scan QR' }).count(), 0);
+  assert.equal((await context.request.post(scansUrl, { headers: { origin }, data: { ticketId: 'N7M4KX' } })).status(), 401);
+  console.log('Passed: demo-account sign-in, persistent browser session, redemption, duplicate rejection, sign-out and blocked unsigned scan.');
+
   console.log('Passed: mocked checkout → Step 3 → downloaded PNG QR → camera redemption → short-code repeat rejection; auth, origin, camera cleanup, system/manual theme, persisted overrides, mobile menu, accessible FAQ, reversible landing route, reduced motion, and empty/error selector states verified.');
 } finally {
   await browser?.close();

@@ -1,10 +1,15 @@
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
+import { DEMO_DRIVER_COOKIE, DEMO_DRIVER_ID, DEMO_DRIVER_NAME, validDemoSession } from '@/lib/demo-driver';
+import { DemoSignIn } from './demo-sign-in';
 import Link from 'next/link';
 import { Scanner } from './scanner';
 
 export const metadata: Metadata = { title: 'Driver scanner' };
 
-export default function DriverPage() {
+export default async function DriverPage({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
+  const accountMode = (await searchParams).mode === 'account';
+  const signedIn = accountMode && validDemoSession((await cookies()).get(DEMO_DRIVER_COOKIE)?.value, process.env.TALLY_DRIVER_KEY);
   return <main id="content" className="wrap work-page driver-page">
     <Link className="back" href="/">Back to home</Link>
     <div className="work-grid">
@@ -17,8 +22,17 @@ export default function DriverPage() {
       <section className="panel work-panel" aria-labelledby="scan-title">
         <span className="tag">TEST TICKETS</span>
         <h2 id="scan-title">Validate a ticket</h2>
-        <p>Enter your driver access key first, then scan the QR or enter the boarding code.</p>
-        <Scanner />
+        {accountMode ? <>
+          <h3>{signedIn ? `Signed in as ${DEMO_DRIVER_NAME}` : DEMO_DRIVER_NAME}</h3>
+          <p><strong>Approved by the Tally Pay team for test tickets only.</strong> This is a demo account, not OAU driver approval.</p>
+          <DemoSignIn key={String(signedIn)} signedIn={signedIn} account={DEMO_DRIVER_ID} />
+          {signedIn && <Scanner accountSession />}
+          <p><Link className="back" href="/driver">Use the original demo scanner</Link></p>
+        </> : <>
+          <p>Enter your driver access key first, then scan the QR or enter the boarding code.</p>
+          <Scanner />
+          <p><Link className="back" href="/driver?mode=account">Try demo driver sign-in</Link></p>
+        </>}
       </section>
     </div>
   </main>;
