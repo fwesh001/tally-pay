@@ -179,7 +179,7 @@ try {
     await routeCheck.goto(origin + '/rider');
     await routeCheck.getByText(label, { exact: false }).waitFor({ timeout: 5000 });
     assert.equal(await routeCheck.getByRole('button', { name: /^From / }).isEnabled(), false);
-    assert.equal(await routeCheck.getByRole('button', { name: 'Continue to test checkout' }).isEnabled(), false);
+    assert.equal(await routeCheck.getByRole('button', { name: 'Continue to checkout' }).isEnabled(), false);
     await routeCheck.unroute(routeUrl);
   }
   await routeCheck.close();
@@ -188,7 +188,7 @@ try {
   const rider = await context.newPage();
   await rider.goto(origin);
   await rider.getByRole('heading', { name: 'Your ride. Your ticket.' }).waitFor();
-  assert.equal(await rider.getByRole('button', { name: 'Continue to test checkout' }).count(), 0);
+  assert.equal(await rider.getByRole('button', { name: 'Continue to checkout' }).count(), 0);
   const widthFits = () => document.documentElement.scrollWidth <= innerWidth;
   const mobileBar = rider.getByRole('scrollbar', { name: 'Page scroll' });
   await mobileBar.waitFor();
@@ -260,11 +260,19 @@ try {
   await rider.getByRole('link', { name: 'Driver scanner', exact: true }).click();
   await rider.waitForURL('**/driver');
   await rider.getByRole('heading', { name: 'Boarding scanner.' }).waitFor();
-  assert.equal(await rider.getByLabel('Test email').count(), 0);
+  assert.equal(await rider.getByLabel('Email', { exact: true }).count(), 0);
   assert.equal(await rider.evaluate(widthFits), true);
   await rider.getByRole('link', { name: 'Back to home' }).click();
   await rider.getByRole('link', { name: 'Get a ticket', exact: true }).click();
   await rider.waitForURL('**/rider');
+  const notice = 'Novac test mode. No real money will be charged.';
+  await rider.getByText(notice, { exact: true }).waitFor();
+  assert.equal(await rider.getByText(notice, { exact: true }).count(), 1);
+  assert.equal(await rider.getByRole('button', {
+    name: 'Continue to checkout', description: notice,
+  }).count(), 1);
+  assert.equal(await rider.getByText('TEST CHECKOUT', { exact: true }).count(), 0);
+
   assert.equal(await rider.getByRole('button', { name: /^From / }).evaluate(el => getComputedStyle(el).colorScheme), 'dark');
   assert.equal(await rider.evaluate(widthFits), true);
   async function expectRiderProgress(page, step, mobile = true) {
@@ -329,7 +337,7 @@ try {
   await rider.locator('.fare-card').getByText('₦100.00', { exact: true }).waitFor();
   await chooseStop(from, 'Hall');
   assert.match(await to.textContent(), /Choose a destination/);
-  assert.equal(await rider.getByRole('button', { name: 'Continue to test checkout' }).isEnabled(), false);
+  assert.equal(await rider.getByRole('button', { name: 'Continue to checkout' }).isEnabled(), false);
   await to.click();
   await stopSearch.fill('intl school');
   await option('Int’l School').waitFor();
@@ -345,7 +353,7 @@ try {
   await rider.locator('.fare-card').getByText('₦400.00', { exact: true }).waitFor();
   await rider.getByLabel('First name').fill('Demo');
   await rider.getByLabel('Last name').fill('Rider');
-  await rider.getByLabel('Test email').fill('demo@example.test');
+  await rider.getByLabel('Email', { exact: true }).fill('demo@example.test');
   const fareSummary = rider.locator('.fare-card');
   await fareSummary.getByText('Road 7 Gate → Market', { exact: true }).waitFor();
   const fareSize = () => fareSummary.locator('strong').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
@@ -366,13 +374,21 @@ try {
   await option('Market').getByText('₦400.00', { exact: true }).waitFor();
   await picker.getByRole('button', { name: 'Close stop picker' }).click();
   await rider.setViewportSize({ width: 390, height: 844 });
-  await rider.getByRole('button', { name: 'Continue to test checkout' }).click();
+  await rider.getByRole('button', { name: 'Continue to checkout' }).click();
   await rider.waitForURL('**/payment/return?reference=*');
   await expectRiderProgress(rider, 2);
   await rider.getByRole('button', { name: 'Check payment status' }).click();
   await rider.getByRole('heading', { name: 'Payment pending' }).waitFor();
   await rider.getByText('Don’t pay again yet.', { exact: false }).waitFor();
   assert.equal(await rider.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
+  await rider.evaluate(() => {
+    window.tallyPassLabels = [];
+    const original = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
+      window.tallyPassLabels.push(text);
+      return original.call(this, text, ...args);
+    };
+  });
   await rider.getByRole('button', { name: 'Check again' }).click();
   const showTicket = rider.getByRole('button', { name: 'Show your ticket' });
   await showTicket.waitFor();
@@ -382,7 +398,13 @@ try {
   await showTicket.click();
   assert.match(await currentStep.textContent(), /Show your ticket/);
   await expectRiderProgress(rider, 3);
-  assert.match(await rider.locator('figcaption').textContent(), /Road 7 Gate → Market.*Test fare: ₦400\.00/s);
+  assert.match(await rider.locator('figcaption').textContent(), /Road 7 Gate → Market.*Fare: ₦400\.00/s);
+  assert.match(await rider.locator('figcaption').textContent(), /Tally Pay test ticket/);
+  const ticketLabels = await rider.evaluate(() => window.tallyPassLabels);
+  assert.ok(ticketLabels.includes('TEST TICKET'));
+  assert.ok(ticketLabels.some(label => label.startsWith('FARE ')));
+  assert.ok(!ticketLabels.some(label => label.startsWith('TEST FARE ')));
+
   assert.match(await rider.locator('figcaption').textContent(), /Valid until .* (?:AM|PM)\. Boarding code:/);
   assert.doesNotMatch(await rider.locator('figcaption').textContent(), /single use|WAT/i);
   assert.equal(await rider.getByRole('heading', { name: 'Show your ticket' }).evaluate(el => el === document.activeElement), true);

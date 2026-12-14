@@ -3,7 +3,7 @@ import { LandingRoute } from './landing-route';
 
 const steps = [
   ['01', 'Choose your ride', 'Pick a shuttle route and see the fare before you continue.'],
-  ['02', 'Pay with Novac', 'Complete test checkout, then return to Tally Pay to confirm.'],
+  ['02', 'Pay with Novac', 'Complete checkout, then return to Tally Pay to confirm your payment.'],
   ['03', 'Show your ticket', 'Your driver scans it at boarding. Each ticket works once.'],
 ];
 
@@ -57,7 +57,6 @@ export default function Home() {
           <Link className="button primary" href="/rider">Get a ticket <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M5 3h8v8" fill="none" stroke="currentColor" strokeWidth="1.8"/></svg></Link>
           <Link className="button neutral" href="/driver">Driver scanner</Link>
         </div>
-        <p className="demo-note"><b>DEMO MODE</b> · Novac test payments. No real charges.</p>
       </div>
       <TicketArtwork />
     </section>

@@ -34,7 +34,7 @@ export function CheckoutForm() {
     event.preventDefault();
     if (busy || !selectedRoute) return;
     setBusy(true);
-    setMessage('Opening Novac test checkout…');
+    setMessage('Opening Novac checkout…');
     const fields = new FormData(event.currentTarget);
     try {
       const response = await fetch('/api/payment-attempts', {
@@ -81,7 +81,7 @@ export function CheckoutForm() {
     </p>
     <div className="field-pair"><label>First name<input name="firstName" maxLength={60} required autoComplete="given-name" /></label>
     <label>Last name<input name="lastName" maxLength={60} required autoComplete="family-name" /></label></div>
-    <label>Test email<input type="email" name="email" maxLength={254} required autoComplete="email" /></label>
+    <label>Email<input type="email" name="email" maxLength={254} required autoComplete="email" /></label>
     <div className="fare-card" role="status" aria-atomic="true" data-selected={Boolean(selectedRoute)}>
       <div className="fare-card-total">
         <span className="fare-card-label">Shuttle fare</span>{' '}
@@ -92,7 +92,8 @@ export function CheckoutForm() {
         ? `${selectedRoute.origin} → ${selectedRoute.destination}${selectedRoute.isDemo ? ' (sample)' : ''}`
         : 'Choose a route to see the fare.'}</span>
     </div>
-    <button className="button primary wide" disabled={busy || !selectedRoute}>Continue to test checkout</button>
+    <p className="checkout-disclosure" id="checkout-disclosure">Novac test mode. No real money will be charged.</p>
+    <button className="button primary wide" aria-describedby="checkout-disclosure" disabled={busy || !selectedRoute}>Continue to checkout</button>
     <p role="status">{message}</p>
   </form>;
 }

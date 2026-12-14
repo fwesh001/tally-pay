@@ -172,7 +172,7 @@ export async function renderTicket(ticket: Ticket) {
   ctx.fillText('SHUTTLE ROUTE', 38, 121);
   if (Number.isInteger(ticket.fareMinor)) {
     ctx.textAlign = 'right';
-    ctx.fillText('TEST FARE ' + formatTicketFare(ticket.fareMinor), 602, 121, 300);
+    ctx.fillText('FARE ' + formatTicketFare(ticket.fareMinor), 602, 121, 300);
     ctx.textAlign = 'left';
   }
   ctx.fillStyle = paper;
