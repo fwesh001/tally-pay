@@ -19,7 +19,7 @@ export default function RiderPage() {
       <section className="panel work-panel" aria-labelledby="checkout-title">
         <span className="tag">TEST CHECKOUT</span>
         <h2 id="checkout-title">Your ride details</h2>
-        <p>Fares shown are examples. No real charge will be made.</p>
+        <p>Choose your stops to see the fare. This is Novac test mode, so no real charge will be made.</p>
         <CheckoutForm />
       </section>
     </div>

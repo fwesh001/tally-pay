@@ -57,7 +57,7 @@ export default function Home() {
           <Link className="button primary" href="/rider">Get a ticket <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M5 3h8v8" fill="none" stroke="currentColor" strokeWidth="1.8"/></svg></Link>
           <Link className="button neutral" href="/driver">Driver scanner</Link>
         </div>
-        <p className="demo-note"><b>DEMO MODE</b> · Sample route and fare. No real charges.</p>
+        <p className="demo-note"><b>DEMO MODE</b> · Novac test payments. No real charges.</p>
       </div>
       <TicketArtwork />
     </section>

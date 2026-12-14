@@ -220,3 +220,68 @@ test('code redemption is single-use and the shared miss limit leaves QR availabl
   await fixture.query("UPDATE tally_pay.boarding_code_guard SET window_started_at = clock_timestamp() - interval '2 minutes'");
   assert.equal((await store.redeem(qrTicket.boardingCode)).status, 'used');
 });
+
+test('all twelve OAU routes use the listed fares, and the sample becomes checkout-inactive', async () => {
+  const token = newBuyerToken();
+  const legacyProvider = demoProvider();
+  const legacyService = createPaymentService(store, legacyProvider.provider, origin);
+  const legacy = await legacyService.start('demo-shuttle', buyer, token);
+  await migrate('003_oau_routes.sql');
+  await migrate('003_oau_routes.sql');
+
+  const expected = [
+    ['SUB', 'Central Academics Area', 100],
+    ['SUB', 'Market', 100],
+    ['SUB', 'DSA / Ajose / Faculty of Agric', 100],
+    ['Hall', 'Int’l School / PG College / ICT', 200],
+    ['SUB', 'Spider Building', 200],
+    ['SUB', 'Ojaja', 200],
+    ['Hall', 'Religious Grounds', 300],
+    ['Market', 'Tonkere Gate', 300],
+    ['Road 1 Gate', 'Religious Grounds', 300],
+    ['SUB', 'Road 7 Gate', 300],
+    ['Road 1 Gate', 'Road 7 Gate', 400],
+    ['Market', 'Road 7 Gate', 400],
+  ] as const;
+  const routes = await store.routes();
+  assert.equal(routes.length, expected.length);
+  assert.ok(routes.every(route => !route.isDemo));
+  assert.equal(new Set(routes.map(route => route.id)).size, expected.length);
+
+  const byReference = new Map<string, number>();
+  const seenAmounts: number[] = [];
+  const mock: typeof fetch = async (input, init) => {
+    if (init?.method === 'POST') {
+      const body = JSON.parse(String(init.body));
+      assert.equal(body.currency, 'NGN');
+      seenAmounts.push(body.amount);
+      byReference.set(body.transactionReference, body.amount);
+      return Response.json({ status: true, data: { transactionReference: body.transactionReference,
+        paymentRedirectUrl: 'https://checkout.novacpayment.com/pay/fixture' } });
+    }
+    const reference = String(input).split('/').at(-2)!;
+    return Response.json({ status: true, data: { transactionReference: reference, status: 'successful',
+      amount: String(byReference.get(reference)), domain: 'test', currency: 'NGN' } });
+  };
+  const service = createPaymentService(store, createNovacClient({
+    publicKey: 'nc_testpk_fixture', secretKey: 'nc_testsk_fixture',
+  }, mock), origin);
+  for (const [from, to, naira] of expected) {
+    const route = routes.find(route => route.origin === from && route.destination === to);
+    assert.ok(route, from + ' → ' + to);
+    const parsed = parseCheckoutBody({ routeId: route.id, buyer, fareMinor: 1 });
+    const order = await service.start(parsed.routeId, parsed.buyer, token);
+    assert.equal(order.fareMinor, naira * 100);
+    assert.equal(seenAmounts.at(-1), naira);
+    const result = await service.verify(order.reference, token);
+    assert.equal(result.ticket?.fareMinor, naira * 100);
+    assert.equal(result.ticket?.origin, from);
+    assert.equal(result.ticket?.destination, to);
+  }
+  await assert.rejects(service.start('demo-shuttle', buyer, token), { status: 404 });
+  await assert.rejects(service.start('oau-tonkere-gate-market', buyer, token), { status: 404 });
+  assert.equal(seenAmounts.length, 12);
+  const old = await legacyService.verify(legacy.reference, token);
+  assert.equal(old.ticket?.origin, 'Demo Stop A');
+  assert.equal((await store.redeem(old.ticket!.id)).status, 'accepted');
+});

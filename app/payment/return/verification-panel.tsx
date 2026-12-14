@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { formatBoardingCode, formatExpiry, passHeight, passWidth, renderTicket, type Ticket } from './ticket-image';
+import { formatBoardingCode, formatExpiry, formatTicketFare, passHeight, passWidth, renderTicket, type Ticket } from './ticket-image';
 
 export function VerificationPanel({reference}: {reference?: string}) {
   const [busy, setBusy] = useState(false);
@@ -80,6 +80,7 @@ export function VerificationPanel({reference}: {reference?: string}) {
           <picture><img src={pass} width={passWidth} height={passHeight} alt="Boarding ticket QR code" /></picture>
           <figcaption className="ticket-caption">
             Tally Pay test ticket. {ticket.origin} → {ticket.destination}.
+            {Number.isInteger(ticket.fareMinor) && <>Test fare: {formatTicketFare(ticket.fareMinor)}. </>}
             Valid until {expires}. {code ? <>Boarding code: <code>{code}</code></> : 'Show this QR to board.'}
           </figcaption>
         </figure>
