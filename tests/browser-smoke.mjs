@@ -28,7 +28,7 @@ const origin = 'http://127.0.0.1:' + webPort;
 const driverKey = randomBytes(32).toString('hex');
 let next, browser;
 try {
-  for (const migration of ['001_init.sql', '002_boarding_codes.sql', '003_oau_routes.sql']) {
+  for (const migration of ['001_init.sql', '002_boarding_codes.sql', '003_oau_routes.sql', '004_bidirectional_oau_routes.sql']) {
     await db.exec(await readFile(new URL('../db/' + migration, import.meta.url), 'utf8'));
   }
   await socket.start();
@@ -294,24 +294,27 @@ try {
   const to = rider.getByRole('combobox', { name: 'To' });
   await from.selectOption('SUB');
   assert.equal(await to.getByRole('option', { name: 'Tonkere Gate' }).count(), 0);
-  await to.selectOption({ label: 'DSA / Ajose / Faculty of Agric' });
+  assert.equal(await to.getByRole('option', { name: 'DSA / Ajose / Faculty of Agric', exact: true }).count(), 0);
+  await to.getByRole('option', { name: 'Faculty of Agric', exact: true }).waitFor({ state: 'attached' });
+  await to.getByRole('option', { name: 'Ajose', exact: true }).waitFor({ state: 'attached' });
+  await to.selectOption({ label: 'DSA' });
   await rider.locator('.fare-card').getByText('₦100.00', { exact: true }).waitFor();
   await from.selectOption('Hall');
   assert.equal(await to.inputValue(), '');
   assert.equal(await rider.getByRole('button', { name: 'Continue to test checkout' }).isEnabled(), false);
-  await to.selectOption({ label: 'Int’l School / PG College / ICT' });
+  await to.selectOption({ label: 'ICT' });
   await rider.locator('.fare-card').getByText('₦200.00', { exact: true }).waitFor();
   await from.selectOption('SUB');
   await to.selectOption({ label: 'Road 7 Gate' });
   await rider.locator('.fare-card').getByText('₦300.00', { exact: true }).waitFor();
-  await from.selectOption('Market');
-  await to.selectOption({ label: 'Road 7 Gate' });
+  await from.selectOption('Road 7 Gate');
+  await to.selectOption({ label: 'Market' });
   await rider.locator('.fare-card').getByText('₦400.00', { exact: true }).waitFor();
   await rider.getByLabel('First name').fill('Demo');
   await rider.getByLabel('Last name').fill('Rider');
   await rider.getByLabel('Test email').fill('demo@example.test');
   const fareSummary = rider.locator('.fare-card');
-  await fareSummary.getByText('Market → Road 7 Gate', { exact: true }).waitFor();
+  await fareSummary.getByText('Road 7 Gate → Market', { exact: true }).waitFor();
   const fareSize = () => fareSummary.locator('strong').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
   assert.ok(await fareSize() >= 27);
   await rider.setViewportSize({ width: 320, height: 700 });
@@ -341,7 +344,7 @@ try {
   await showTicket.click();
   assert.match(await currentStep.textContent(), /Show your ticket/);
   await expectRiderProgress(rider, 3);
-  assert.match(await rider.locator('figcaption').textContent(), /Market → Road 7 Gate.*Test fare: ₦400\.00/s);
+  assert.match(await rider.locator('figcaption').textContent(), /Road 7 Gate → Market.*Test fare: ₦400\.00/s);
   assert.match(await rider.locator('figcaption').textContent(), /Valid until .* (?:AM|PM)\. Boarding code:/);
   assert.doesNotMatch(await rider.locator('figcaption').textContent(), /single use|WAT/i);
   assert.equal(await rider.getByRole('heading', { name: 'Show your ticket' }).evaluate(el => el === document.activeElement), true);
@@ -392,7 +395,7 @@ try {
   const qrOnly = await context.newPage();
   await qrOnly.route('**/verify', route => route.fulfill({ status: 200, json: { status: 'verified', ticket: {
     id: ticket, boardingCode: null, redeemedAt: null, expiresAt: new Date(Date.now() + 600000).toISOString(),
-    origin: 'Market', destination: 'Road 7 Gate',
+    origin: 'Road 7 Gate', destination: 'Market',
   } } }));
   await qrOnly.goto(rider.url());
   await qrOnly.getByRole('button', { name: 'Check payment status' }).click();
@@ -469,7 +472,7 @@ try {
   await driver.setViewportSize({ width: 390, height: 844 });
   await driver.getByRole('button', { name: 'Scan QR' }).click();
   await driver.getByRole('heading', { name: 'Boarding accepted' }).waitFor();
-  await driver.getByText('Market → Road 7 Gate', { exact: true }).waitFor();
+  await driver.getByText('Road 7 Gate → Market', { exact: true }).waitFor();
   assert.equal(await driver.evaluate(() => window.fixtureCameraTrack.readyState), 'ended');
   await driver.getByRole('button', { name: 'Scan next ticket' }).click();
   await driver.getByRole('heading', { name: 'Already used' }).waitFor();
