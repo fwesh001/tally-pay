@@ -28,6 +28,11 @@
 
 GitHub access: the repo is public, so judges can open the code link without an invite. Victor has write access. A short demo can show the campus boarding problem, test payment, saved pass, successful scan and rejected repeat in that order.
 
+### Driver sign-in for the recording
+
+- Open [demo driver sign-in](https://tally-pay-five.vercel.app/driver?mode=account). Sign in with the existing demo access key **off camera**, then start the capture on **Signed in as Demo Driver**. Show the test-only badge before scanning. Keep the original scanner available for the backup recording.
+- The Tally Pay team authorizes this one test account. It has no public signup or permission to accept real payments. For a campus pilot, ask OAU who already authorizes shuttle drivers and give that operator control of invitations and access. The school’s process has not been confirmed.
+
 ## Next builds for a real OAU pilot
 
 1. **Approve a small pilot before onboarding drivers.** Start with one route, two or three drivers and one coordinator. Confirm who can approve the route and fare, whose merchant account receives the fares, who handles refunds and support, and which phones and connections drivers actually use.

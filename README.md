@@ -35,6 +35,12 @@ Customer names and emails are passed to hosted checkout and not stored by Tally 
 
 Open **Driver scanner** at `/driver` and enter the dedicated operator key. Choose **Scan QR** on HTTPS or localhost, or enter the six-character boarding code shown under the QR. QR and code redeem the same ticket. After eight unknown codes in a minute, manual codes pause briefly; QR scans still work. Wait for **Boarding accepted**. A repeat scan shows **Already used**, even if two drivers scan the same ticket together. The camera turns off after scanning; its feed stays in the browser. The shared driver key is for this demo only, stays in page memory, and must only be given to trusted operators.
 
+### Demo driver sign-in
+
+Open `/driver?mode=account` to show a single named test profile approved by the Tally Pay team. Sign in off camera using the existing `TALLY_DRIVER_KEY`, then record the signed-in view. An expiring browser session handles scans without sending the key on every request. Sign out after the demo. The original `/driver` flow remains available as a fallback.
+
+This is a test profile, not school-authorized driver enrollment. It adds no public signup, pilot approvals, personal driver records, or route assignment.
+
 Live charges, payment reversals/refunds, merchant onboarding, deployment, and webhooks are outside this test-only milestone. Check the organizers' test-payment requirements before building the judged demo.
 
 [Team tasks](task.md) · [Novac checkout](https://developer.novacpayment.com/docs/accept-payment/checkout/create-checkout-with-transaction-reference) · [Novac verification](https://developer.novacpayment.com/docs/accept-payment/manage-payment/verify-transaction)
