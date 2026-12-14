@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { formatBoardingCode, formatExpiry, formatTicketFare, passHeight, passWidth, renderTicket, type Ticket } from './ticket-image';
+import { RiderProgress } from '../../rider/rider-progress';
 
 export function VerificationPanel({reference}: {reference?: string}) {
   const [busy, setBusy] = useState(false);
@@ -69,11 +70,7 @@ export function VerificationPanel({reference}: {reference?: string}) {
         <span className="tag">RIDER / {showTicket ? '03' : '02'}</span>
         <h1 tabIndex={-1} ref={heading}>{showTicket ? 'Show your ticket' : reference ? 'Confirm payment.' : 'Payment return.'}</h1>
         <p>{showTicket ? 'Show the ticket to your driver at boarding.' : reference ? 'Check that Novac has verified your test payment.' : 'No matching payment reference was supplied.'}</p>
-        <ol className="progress-list" aria-label="Rider steps">
-          <li><b>01</b> Choose your ride</li>
-          <li aria-current={showTicket ? undefined : 'step'}><b>02</b> Confirm payment</li>
-          <li aria-current={showTicket ? 'step' : undefined}><b>03</b> Show your ticket</li>
-        </ol>
+        <RiderProgress current={showTicket ? 3 : 2} />
       </div>
       {showTicket && usable && ticket ? <section className="ticket-display" aria-label="Your boarding ticket">
         <figure className="ticket-art">

@@ -117,6 +117,8 @@ h3 { font-size: 1.25rem; font-weight: 850; letter-spacing: -.035em; }
 .progress-list li { border: var(--line); padding: .55rem .8rem; background: var(--white); border-radius: 8px; max-width: 27rem; }
 .progress-list li[aria-current] { background: var(--lime); }
 .progress-list b { margin-right: .6rem; font: 800 .8rem ui-monospace, monospace; }
+.step-label-short { display: none; }
+.step-complete-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .driver-tip { margin-top: 1.4rem; padding: .8rem 1rem; background: var(--sky); border-radius: 12px; border: var(--line); }
 .work-panel form, .driver-access-key { margin-top: 1rem; }
 .work-panel .driver-ticket-form { margin-top: 0; }
@@ -143,6 +145,22 @@ input, select { display: block; width: 100%; min-width: 0; font: inherit; font-w
 p[role=status] { margin-top: .8rem; }
 p[role=status]:empty { margin: 0; }
 .ride-status:not(:empty) { color: var(--muted); font-size: .88rem; margin: -.45rem 0 .8rem; }
+.fare-card {
+  margin-block: .25rem 1rem; padding: .7rem clamp(.7rem, 3vw, 1.1rem);
+  border: var(--line); border-radius: 10px; background: var(--paper); color: var(--ink);
+}
+.fare-card[data-selected="true"] {
+  background: var(--sky); color: var(--accent-text); border-color: var(--accent-text);
+  box-shadow: 3px 3px var(--shadow);
+}
+.fare-card-total { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .15rem .65rem; min-height: 2.2rem; }
+.fare-card-label { font: 800 .76rem/1.3 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .055em; }
+.fare-card-amount, .fare-card-placeholder {
+  font-size: clamp(1.7rem, 6vw + .25rem, 2.65rem);
+  font-weight: 950; letter-spacing: -.05em; line-height: 1.05; font-variant-numeric: tabular-nums;
+}
+.fare-card-route { display: block; margin-top: .32rem; font-size: .85rem; font-weight: 650; overflow-wrap: anywhere; }
+
 .scan-video { margin-top: 1rem; width: 100%; max-height: 24rem; border-radius: 12px; border: var(--line); background: var(--ink); }
 .scan-result, .payment-pending { border: var(--line); border-radius: 12px; padding: 1rem; margin-top: 1rem; }
 .scan-result-accepted { background: var(--scan-pass-bg); }
@@ -160,6 +178,33 @@ p[role=status]:empty { margin: 0; }
 code { overflow-wrap: anywhere; }
 @media (max-width: 740px) {
   .hero, .work-grid { grid-template-columns: 1fr; }
+  .rider-page .work-intro > .tag { display: none; }
+  .rider-page .work-intro h1 { margin-block-start: 0; }
+  .rider-page .progress-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .45rem; margin-block-start: 1.1rem; max-width: 31rem;
+  }
+  .rider-page .work-intro .progress-list li {
+    display: grid; gap: .45rem; min-width: 0; padding: 0;
+    border: 0; background: transparent; color: var(--ink); text-align: center;
+  }
+  .rider-page .progress-list li::before {
+    content: ""; display: block; height: .55rem;
+    border: var(--line); border-radius: 4px; background: var(--white);
+  }
+  .rider-page .progress-list li[data-step-state="complete"]::before {
+    background: var(--accent-ink);
+  }
+  .rider-page .progress-list li[aria-current]::before {
+    background: var(--lime); box-shadow: 2px 2px var(--shadow);
+  }
+  .rider-page .progress-list b { display: none; }
+  .rider-page .step-label-full {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+  .rider-page .step-label-short { display: block; color: var(--ink); font-size: .82rem; font-weight: 650; }
+  .rider-page .progress-list li[aria-current] .step-label-short { font-weight: 900; }
   .hero-art { max-width: 500px; }
   .steps { grid-template-columns: 1fr; }
   .driver-callout { align-items: flex-start; flex-direction: column; }
@@ -291,7 +336,6 @@ code { overflow-wrap: anywhere; }
 .ticket-art img { display: block; width: 100%; height: auto; border-radius: 10px; }
 .ticket-caption { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 740px) {
-  .ticket-view .progress-list { display: none; }
   .ticket-view .work-intro h1 { font-size: clamp(2.25rem, 8vw, 3rem); }
   .ticket-view .work-intro p { margin-bottom: 0; }
 }

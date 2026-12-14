@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CheckoutForm } from '../checkout-form';
+import { RiderProgress } from './rider-progress';
 
 export const metadata: Metadata = { title: 'Rider checkout' };
 
@@ -12,9 +13,7 @@ export default function RiderPage() {
         <span className="tag">RIDER / 01</span>
         <h1>Get a ticket.</h1>
         <p>Choose a ride, pay with Novac, and show your QR when you board.</p>
-        <ol className="progress-list" aria-label="Rider steps">
-          <li aria-current="step"><b>01</b> Choose your ride</li><li><b>02</b> Confirm payment</li><li><b>03</b> Show your ticket</li>
-        </ol>
+        <RiderProgress current={1} />
       </div>
       <section className="panel work-panel" aria-labelledby="checkout-title">
         <span className="tag">TEST CHECKOUT</span>
