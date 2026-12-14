@@ -145,6 +145,22 @@ input, select { display: block; width: 100%; min-width: 0; font: inherit; font-w
 p[role=status] { margin-top: .8rem; }
 p[role=status]:empty { margin: 0; }
 .ride-status:not(:empty) { color: var(--muted); font-size: .88rem; margin: -.45rem 0 .8rem; }
+.fare-card {
+  margin-block: .25rem 1rem; padding: .7rem clamp(.7rem, 3vw, 1.1rem);
+  border: var(--line); border-radius: 10px; background: var(--paper); color: var(--ink);
+}
+.fare-card[data-selected="true"] {
+  background: var(--sky); color: var(--accent-text); border-color: var(--accent-text);
+  box-shadow: 3px 3px var(--shadow);
+}
+.fare-card-total { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .15rem .65rem; min-height: 2.2rem; }
+.fare-card-label { font: 800 .76rem/1.3 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .055em; }
+.fare-card-amount, .fare-card-placeholder {
+  font-size: clamp(1.7rem, 6vw + .25rem, 2.65rem);
+  font-weight: 950; letter-spacing: -.05em; line-height: 1.05; font-variant-numeric: tabular-nums;
+}
+.fare-card-route { display: block; margin-top: .32rem; font-size: .85rem; font-weight: 650; overflow-wrap: anywhere; }
+
 .scan-video { margin-top: 1rem; width: 100%; max-height: 24rem; border-radius: 12px; border: var(--line); background: var(--ink); }
 .scan-result, .payment-pending { border: var(--line); border-radius: 12px; padding: 1rem; margin-top: 1rem; }
 .scan-result-accepted { background: var(--scan-pass-bg); }

@@ -77,12 +77,21 @@ export function CheckoutForm() {
       </select></label>
     </div>
     <p className="ride-status" role="status">
-      {selectedRoute ? <><b>Fare: {formatFare(selectedRoute.fareMinor)}</b>{selectedRoute.isDemo ? ' (sample)' : ''}</>
-        : routeStatus === 'error' ? routeHint + '. Refresh the page to try again.' : routeHint}
+      {routeStatus === 'error' ? routeHint + '. Refresh the page to try again.' : routeHint}
     </p>
     <div className="field-pair"><label>First name<input name="firstName" maxLength={60} required autoComplete="given-name" /></label>
     <label>Last name<input name="lastName" maxLength={60} required autoComplete="family-name" /></label></div>
     <label>Test email<input type="email" name="email" maxLength={254} required autoComplete="email" /></label>
+    <div className="fare-card" role="status" aria-atomic="true" data-selected={Boolean(selectedRoute)}>
+      <div className="fare-card-total">
+        <span className="fare-card-label">Shuttle fare</span>{' '}
+        {selectedRoute ? <strong className="fare-card-amount">{formatFare(selectedRoute.fareMinor)}</strong>
+          : <span className="fare-card-placeholder" aria-hidden="true">—</span>}
+      </div>
+      <span className="fare-card-route">{selectedRoute
+        ? `${selectedRoute.origin} → ${selectedRoute.destination}${selectedRoute.isDemo ? ' (sample)' : ''}`
+        : 'Choose a route to see the fare.'}</span>
+    </div>
     <button className="button primary wide" disabled={busy || !selectedRoute}>Continue to test checkout</button>
     <p role="status">{message}</p>
   </form>;
