@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { formatBoardingCode, formatExpiry, formatTicketFare, passHeight, passWidth, renderTicket, type Ticket } from './ticket-image';
+import { PaymentWait } from '../../payment-wait';
 import { PassengerProgress } from '../../passenger/passenger-progress';
 
 export function VerificationPanel({reference}: {reference?: string}) {
@@ -29,7 +30,7 @@ export function VerificationPanel({reference}: {reference?: string}) {
   async function verify() {
     if (!reference || busy) return;
     setBusy(true);
-    setMessage('Checking with Novac…');
+    setMessage('');
     try {
       const response = await fetch(`/api/payment-attempts/${encodeURIComponent(reference)}/verify`, {method:'POST'});
       const result = await response.json();
@@ -93,15 +94,17 @@ export function VerificationPanel({reference}: {reference?: string}) {
         <h2 id="ticket-title">{showTicket ? 'Your boarding ticket' : 'Payment status'}</h2>
         {!reference && <Link className="button primary" href="/passenger">Go to passenger checkout</Link>}
         {reference && <div role="status" aria-atomic="true">
-          {pending && <div className="payment-pending">
+          {busy && <span className="sr-only">Checking your payment…</span>}
+          {!busy && pending && <div className="payment-pending">
             <h3>Payment pending</h3>
             <p>Don’t pay again yet. Give Novac a moment, then check this payment again.</p>
           </div>}
           {message && <p className="payment-message">{message}</p>}
         </div>}
         {reference && !ticket && <button className="button primary wide ticket-action" disabled={busy} onClick={verify}>
-          {busy ? 'Checking…' : pending ? 'Check again' : 'Check payment status'}
+          {busy ? 'Checking your payment…' : pending ? 'Check again' : 'Check payment status'}
         </button>}
+        {busy && <PaymentWait />}
         {ticket && usable && <button className="button primary wide ticket-action" onClick={() => setShowTicket(true)}>Show your ticket</button>}
         {ticket && !usable && <section className="boarding-pass" aria-label="Test boarding ticket">
           <h3>{ticket.redeemedAt ? 'Already used' : 'Ticket expired'}</h3>
