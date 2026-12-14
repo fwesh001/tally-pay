@@ -1,6 +1,6 @@
 # Tally Pay
 
-OAU Builders Jam prototype for shuttle fare payment and single-use boarding tickets. Riders choose a direction on an OAU route and see the fare before paying. Checkout and verification use Novac **test mode** only; no real fares are collected. It issues QR tickets for the authenticated driver scanner.
+OAU Builders Jam prototype for shuttle fare payment and single-use boarding tickets. Passengers choose a direction on an OAU route and see the fare before paying. Checkout and verification use Novac **test mode** only; no real fares are collected. It issues QR tickets for the authenticated driver scanner.
 
 ## Run it
 
@@ -9,23 +9,23 @@ Use Node.js 22 or later, npm, and a development PostgreSQL database.
 1. Run `npm ci`.
 2. Copy `.env.example` to `.env.local`. Set `DATABASE_URL` (use a test database and SSL for remote Postgres), `TALLY_APP_ORIGIN` (the exact URL the browser opens), your **Novac test** public and secret keys, and `TALLY_DRIVER_KEY`. Generate that separate driver key with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Never put the secret key in the repo, a `NEXT_PUBLIC_` variable, or WhatsApp.
 3. Run `npm run db:migrate` to create the isolated `tally_pay` schema, enable boarding codes, and seed the OAU fare list.
-4. Run `npm run dev`, open the URL you set, choose **Get a ticket** or open `/rider`, and use only Novac's test checkout methods. Return in the same browser session and choose **Check payment status**. The return URL does not itself authorize a ticket.
+4. Run `npm run dev`, open the URL you set, choose **Get a ticket** or open `/passenger`, and use only Novac's test checkout methods. Return in the same browser session and choose **Check payment status**. The return URL does not itself authorize a ticket.
 
 `npm run typecheck`, `npm test`, and `npm run build` run without merchant keys. The test suite uses PostgreSQL semantics through PGlite and a mocked Novac response; it does not send a payment. A real Novac sandbox run is a separate check.
 
-Run the whole rider-to-driver flow without a Novac account:
+Run the whole passenger-to-driver flow without a Novac account:
 ```sh
 npx playwright install chromium
 npm run build
 npm run test:browser
 ```
-The browser test starts a loopback-only app with a fresh test database and intercepted Novac responses. It verifies the rider QR, uses that QR as a synthetic camera input, and checks repeat redemption. It uses no real credentials or payments. The mock is a test fixture, not a public app mode.
+The browser test starts a loopback-only app with a fresh test database and intercepted Novac responses. It verifies the passenger QR, uses that QR as a synthetic camera input, and checks repeat redemption. It uses no real credentials or payments. The mock is a test fixture, not a public app mode.
 
 ## Frontend and driver contract
 
 | Request | Contract |
 | --- | --- |
-| `GET /api/routes` | `{ routes: [{ id, origin, destination, fareMinor, currency, isDemo }] }`. For NGN, 100 minor units = ₦1. |
+| `GET /api/routes` | `{ routes: [{ id, origin, destination, fareMinor, currency, isDemo }], pendingDestinations: [{ origin, destination }] }`. For NGN, 100 minor units = ₦1. |
 | `POST /api/payment-attempts` | JSON: `{ routeId, buyer: { firstName, lastName, email } }`. The server chooses the fare. A successful request returns `{ reference, checkoutUrl, fareMinor, currency, mode }` and sets an HttpOnly checkout-session cookie. |
 | `GET /payment/return?reference=...` | Displays the verification screen. Any status in the URL is ignored. |
 | `POST /api/payment-attempts/:reference/verify` | Same-origin request in the browser session that started checkout. Returns `{ status: "pending" }`, `{ status: "failed" }`, or `{ status: "verified", ticket: { id, boardingCode, expiresAt, redeemedAt, origin, destination, fareMinor } }`. Follow that status or show the returned error. |
@@ -47,8 +47,8 @@ Live charges, payment reversals/refunds, merchant onboarding, deployment, and we
 
 ### Enable boarding codes on an existing deployment
 
-In the **Tally Pay** Supabase SQL Editor, run [`db/002_boarding_codes.sql`](db/002_boarding_codes.sql) once after `001_init.sql`. The change is additive, safe to rerun, and does not need a redeploy. The app keeps issuing and accepting QR tickets before the update. A rider with an unexpired, unused ticket can recheck payment in their original checkout browser to see its new boarding code; already-downloaded QR tickets still work unchanged.
+In the **Tally Pay** Supabase SQL Editor, run [`db/002_boarding_codes.sql`](db/002_boarding_codes.sql) once after `001_init.sql`. The change is additive, safe to rerun, and does not need a redeploy. The app keeps issuing and accepting QR tickets before the update. A passenger with an unexpired, unused ticket can recheck payment in their original checkout browser to see its new boarding code; already-downloaded QR tickets still work unchanged.
 
 ### Install the OAU fare list on an existing deployment
 
-Run `npm run db:migrate` against the **Tally Pay** database. If applying SQL manually, run [`db/003_oau_routes.sql`](db/003_oau_routes.sql) and then [`db/004_bidirectional_oau_routes.sql`](db/004_bidirectional_oau_routes.sql). The final catalog has 16 stop pairs (32 directions), with the same fare both ways. Sample and previously grouped choices are hidden from new checkouts without changing existing passes. Verification uses the amount recorded at checkout, even if a route fare later changes.
+Run `npm run db:migrate` against the **Tally Pay** database. If applying SQL manually, run [`db/003_oau_routes.sql`](db/003_oau_routes.sql) and then [`db/004_bidirectional_oau_routes.sql`](db/004_bidirectional_oau_routes.sql). The fare table has 16 priced stop pairs (32 directions), with the same fare both ways. The Passenger selector also shows the newly listed directions without fares as **Fare pending**; they cannot start checkout. Only the listed new directions are shown, not their inferred reverses. Add a confirmed fare as an active route in a new migration to unlock that direction. Sample and previously grouped choices are hidden from new checkouts without changing existing passes. Verification uses the amount recorded at checkout, even if a route fare later changes.

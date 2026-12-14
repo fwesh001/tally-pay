@@ -54,7 +54,8 @@
   font: inherit; font-weight: 750; background: var(--white); color: var(--ink);
 }
 .option span:first-child { flex: 1; overflow-wrap: anywhere; }
-.option:hover { background: var(--paper); }
+.option:disabled { color: var(--muted); cursor: default; }
+.option:enabled:hover { background: var(--paper); }
 .option[aria-current] { background: var(--lime); color: var(--accent-text); border-color: var(--accent-text); box-shadow: 2px 2px var(--shadow); }
 .detail { font: 800 .8rem ui-monospace, monospace; white-space: nowrap; }
 .check { flex: none; }

@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import styles from './stop-picker.module.css';
 
-type StopOption = { value: string; label: string; detail?: string };
+type StopOption = { value: string; label: string; detail?: string; disabled?: boolean };
 
 type StopPickerProps = {
   label: string;
@@ -58,11 +58,11 @@ export function StopPicker({ label, title, placeholder, options, value, onChange
     const target = event.target;
     if (target === search.current && event.key === 'Enter') {
       event.preventDefault();
-      if (visible.length === 1) choose(visible[0].value);
+      if (visible.length === 1 && !visible[0].disabled) choose(visible[0].value);
       return;
     }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-    const buttons = Array.from(list.current?.querySelectorAll('button') ?? []);
+    const buttons = Array.from(list.current?.querySelectorAll<HTMLButtonElement>('button:enabled') ?? []);
     const focused = buttons.findIndex(button => button === target);
     if (target !== search.current && focused === -1) return;
     event.preventDefault();
@@ -99,10 +99,10 @@ export function StopPicker({ label, title, placeholder, options, value, onChange
               if (list.current) list.current.scrollTop = 0;
             }} />
         </label>
-        <p className={styles.count} role="status">{visible.length} {visible.length === 1 ? 'stop' : 'stops'} found</p>
+        <p className={styles.count} role="status">{visible.length} {visible.length === 1 && !visible[0].disabled ? 'stop' : 'stops'} found</p>
         {visible.length > 0 ? <ul ref={list} className={styles.options} aria-label="Available stops" role="list">
           {visible.map(option => <li key={option.value}>
-            <button type="button" className={styles.option} aria-current={option.value === value ? 'true' : undefined}
+            <button type="button" className={styles.option} disabled={option.disabled} aria-current={option.value === value ? 'true' : undefined}
               onClick={() => choose(option.value)}>
               <span>{option.label}</span>
               {option.detail && <span className={styles.detail}>{option.detail}</span>}

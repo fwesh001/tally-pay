@@ -1,13 +1,15 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import type { PendingDestination } from '@/lib/oau-destinations';
 import type { Route } from '@/lib/store';
-import { StopPicker } from './rider/stop-picker';
+import { StopPicker } from './passenger/stop-picker';
 
 const formatFare = (fare: number) => new Intl.NumberFormat('en-NG', {style:'currency', currency:'NGN'}).format(fare / 100);
 
 export function CheckoutForm() {
   const [routes, setRoutes] = useState<Route[]>([]);
+  const [pending, setPending] = useState<PendingDestination[]>([]);
   const [routeStatus, setRouteStatus] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');
   const [origin, setOrigin] = useState('');
   const [routeId, setRouteId] = useState('');
@@ -20,14 +22,24 @@ export function CheckoutForm() {
       const result = await response.json();
       if (!Array.isArray(result.routes)) throw new Error('Invalid route response');
       setRoutes(result.routes);
+      setPending(Array.isArray(result.pendingDestinations) ? result.pendingDestinations : []);
       setRouteStatus(result.routes.length ? 'ready' : 'empty');
     }).catch(() => { if (!controller.signal.aborted) setRouteStatus('error'); });
     return () => controller.abort();
   }, []);
 
-  const origins = [...new Set(routes.map(route => route.origin))].sort();
-  const destinations = routes.filter(route => route.origin === origin)
-    .sort((a, b) => a.destination.localeCompare(b.destination));
+  const origins = [...new Set([...routes, ...pending].map(route => route.origin))].sort();
+  const destinations = routes.filter(route => route.origin === origin);
+  const destinationOptions = [
+    ...destinations.map(route => ({
+      value: route.id, label: route.destination + (route.isDemo ? ' (sample)' : ''),
+      detail: formatFare(route.fareMinor),
+    })),
+    ...pending.filter(route => route.origin === origin).map(route => ({
+      value: 'pending:' + route.destination, label: route.destination,
+      detail: 'Fare pending', disabled: true,
+    })),
+  ].sort((a, b) => a.label.localeCompare(b.label));
   const selectedRoute = destinations.find(route => route.id === routeId);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -70,10 +82,7 @@ export function CheckoutForm() {
           setMessage('');
         }} />
       <StopPicker label="To" title="Choose a destination" placeholder="Choose a destination"
-        options={destinations.map(route => ({
-          value: route.id, label: route.destination + (route.isDemo ? ' (sample)' : ''),
-          detail: formatFare(route.fareMinor),
-        }))} value={routeId}
+        options={destinationOptions} value={routeId}
         onChange={route => { setRouteId(route); setMessage(''); }} />
     </div>
     <p className="ride-status" role="status">

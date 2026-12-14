@@ -171,12 +171,37 @@ try {
     await route.abort('blockedbyclient');
   });
 
+  const oldCheckout = await fetch(origin + '/rider', { redirect: 'manual' });
+  assert.equal(oldCheckout.status, 308);
+  assert.equal(oldCheckout.headers.get('location'), '/passenger');
+
+  const { routes, pendingDestinations } = await (await fetch(origin + '/api/routes')).json();
+  assert.equal(routes.length, 32);
+  assert.equal(pendingDestinations.length, 22);
+  const expectedStops = {
+    "Hall": ["ICT","Int’l School","PG College","Religious Grounds","Market","SUB"],
+    "ICT": ["Hall","SUB","Road 7 Gate","Market"],
+    "Int’l School": ["Road 7 Gate","Hall","SUB","ICT"],
+    "Market": ["Road 7 Gate","SUB","Tonkere Gate","Road 1 Gate","ICT","Hall"],
+    "Ojaja": ["SUB","Hall"],
+    "PG College": ["Road 7 Gate","Hall","SUB","Market"],
+    "Religious Grounds": ["Hall","Road 1 Gate","Market","Ojaja"],
+    "Road 1 Gate": ["Religious Grounds","Road 7 Gate","SUB","Market"],
+    "Road 7 Gate": ["Market","Road 1 Gate","SUB","ICT","Int’l School"],
+    "SUB": ["Road 1 Gate","Central Academics Area","Market","DSA","Ajose","Faculty of Agric","Spider Building","Ojaja","Road 7 Gate"],
+  };
+  for (const [from, expected] of Object.entries(expectedStops)) {
+    const offered = [...routes, ...pendingDestinations]
+      .filter(route => route.origin === from).map(route => route.destination);
+    assert.deepEqual(offered.sort(), expected.sort(), from);
+  }
+
   const routeCheck = await context.newPage();
   for (const [status, fixture, label] of [[200, { routes: [] }, 'No rides available'],
     [503, { error: 'Unavailable' }, 'Couldn’t load rides']]) {
     const routeUrl = origin + '/api/routes';
     await routeCheck.route(routeUrl, route => route.fulfill({ status, json: fixture }));
-    await routeCheck.goto(origin + '/rider');
+    await routeCheck.goto(origin + '/passenger');
     await routeCheck.getByText(label, { exact: false }).waitFor({ timeout: 5000 });
     assert.equal(await routeCheck.getByRole('button', { name: /^From / }).isEnabled(), false);
     assert.equal(await routeCheck.getByRole('button', { name: 'Continue to checkout' }).isEnabled(), false);
@@ -185,67 +210,67 @@ try {
   await routeCheck.close();
 
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
-  const rider = await context.newPage();
-  await rider.goto(origin);
-  await rider.getByRole('heading', { name: 'Your ride. Your ticket.' }).waitFor();
-  assert.equal(await rider.getByRole('button', { name: 'Continue to checkout' }).count(), 0);
+  const passenger = await context.newPage();
+  await passenger.goto(origin);
+  await passenger.getByRole('heading', { name: 'Your ride. Your ticket.' }).waitFor();
+  assert.equal(await passenger.getByRole('button', { name: 'Continue to checkout' }).count(), 0);
   const widthFits = () => document.documentElement.scrollWidth <= innerWidth;
-  const mobileBar = rider.getByRole('scrollbar', { name: 'Page scroll' });
+  const mobileBar = passenger.getByRole('scrollbar', { name: 'Page scroll' });
   await mobileBar.waitFor();
   const rail = await mobileBar.boundingBox();
-  const art = await rider.locator('.hero-art').boundingBox();
+  const art = await passenger.locator('.hero-art').boundingBox();
   assert.ok(rail.x > art.x + art.width);
-  assert.equal(await rider.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), 'none');
-  await rider.touchscreen.tap(rail.x + rail.width / 2, rail.y + rail.height / 2);
-  await expectRoad(rider, .5);
-  const mobileThumb = await rider.locator('.route-shuttle').boundingBox();
-  const cdp = await context.newCDPSession(rider);
+  assert.equal(await passenger.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), 'none');
+  await passenger.touchscreen.tap(rail.x + rail.width / 2, rail.y + rail.height / 2);
+  await expectRoad(passenger, .5);
+  const mobileThumb = await passenger.locator('.route-shuttle').boundingBox();
+  const cdp = await context.newCDPSession(passenger);
   const touchPoint = y => [{ x: mobileThumb.x + mobileThumb.width / 2, y }];
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touchPoint(mobileThumb.y + mobileThumb.height / 2) });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touchPoint(rail.y + rail.height * (28 / 360 + .75 * 304 / 360)) });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await expectRoad(rider, .75);
+  await expectRoad(passenger, .75);
   assert.equal(await mobileBar.evaluate(el => getComputedStyle(el).outlineStyle), 'none');
-  assert.equal(await rider.locator('.route-shuttle').evaluate(el => getComputedStyle(el).outlineStyle), 'none');
-  if (process.env.TALLY_ROAD_SCREENSHOT) await rider.screenshot({ path: process.env.TALLY_ROAD_SCREENSHOT });
-  await expectStickyHeader(rider);
-  const menuButton = rider.getByRole('button', { name: 'Menu', exact: true });
-  const menuNav = rider.getByRole('navigation', { name: 'Mobile navigation' });
+  assert.equal(await passenger.locator('.route-shuttle').evaluate(el => getComputedStyle(el).outlineStyle), 'none');
+  if (process.env.TALLY_ROAD_SCREENSHOT) await passenger.screenshot({ path: process.env.TALLY_ROAD_SCREENSHOT });
+  await expectStickyHeader(passenger);
+  const menuButton = passenger.getByRole('button', { name: 'Menu', exact: true });
+  const menuNav = passenger.getByRole('navigation', { name: 'Mobile navigation' });
   await menuButton.click();
   await menuNav.waitFor();
   assert.equal(await menuButton.getAttribute('aria-expanded'), 'true');
-  assert.equal(await rider.evaluate(widthFits), true);
-  await rider.getByRole('switch', { name: 'Dark mode', checked: true }).waitFor();
-  await rider.getByRole('switch', { name: 'Dark mode' }).click();
-  await rider.locator('html[data-theme="light"]').waitFor({ state: 'attached' });
-  assert.equal((await rider.evaluate(palette))[0], 'light');
-  assert.equal(await rider.getByRole('button', { name: 'Use system theme' }).count(), 0);
-  assert.equal(await rider.getByText('ON THE MOVE', { exact: true }).count(), 0);
-  assert.equal(await rider.getByText('Theme', { exact: true }).count(), 1);
-  for (const link of ['Home', 'Rider', 'Driver', 'FAQ']) {
+  assert.equal(await passenger.evaluate(widthFits), true);
+  await passenger.getByRole('switch', { name: 'Dark mode', checked: true }).waitFor();
+  await passenger.getByRole('switch', { name: 'Dark mode' }).click();
+  await passenger.locator('html[data-theme="light"]').waitFor({ state: 'attached' });
+  assert.equal((await passenger.evaluate(palette))[0], 'light');
+  assert.equal(await passenger.getByRole('button', { name: 'Use system theme' }).count(), 0);
+  assert.equal(await passenger.getByText('ON THE MOVE', { exact: true }).count(), 0);
+  assert.equal(await passenger.getByText('Theme', { exact: true }).count(), 1);
+  for (const link of ['Home', 'Passenger', 'Driver', 'FAQ']) {
     assert.equal(await menuNav.getByRole('link', { name: link, exact: true }).locator('svg[focusable="false"]').count(), 1);
   }
-  assert.match(await rider.locator('#mobile-navigation').evaluate(el => getComputedStyle(el).backgroundImage), /repeating-linear-gradient/);
-  await rider.getByRole('switch', { name: 'Dark mode' }).click();
-  await rider.locator('html[data-theme="dark"]').waitFor({ state: 'attached' });
-  assert.equal((await rider.evaluate(palette))[0], 'dark');
-  await rider.keyboard.press('Escape');
+  assert.match(await passenger.locator('#mobile-navigation').evaluate(el => getComputedStyle(el).backgroundImage), /repeating-linear-gradient/);
+  await passenger.getByRole('switch', { name: 'Dark mode' }).click();
+  await passenger.locator('html[data-theme="dark"]').waitFor({ state: 'attached' });
+  assert.equal((await passenger.evaluate(palette))[0], 'dark');
+  await passenger.keyboard.press('Escape');
   await menuNav.waitFor({ state: 'hidden' });
   assert.equal(await menuButton.evaluate(button => document.activeElement === button), true);
   await menuButton.click();
   await menuNav.getByRole('link', { name: 'Driver' }).click();
-  await rider.waitForURL('**/driver');
-  assert.equal(await rider.locator('.landing-scrollbar').count(), 0);
-  assert.equal(await rider.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), 'auto');
+  await passenger.waitForURL('**/driver');
+  assert.equal(await passenger.locator('.landing-scrollbar').count(), 0);
+  assert.equal(await passenger.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), 'auto');
   await menuNav.waitFor({ state: 'hidden' });
   await menuButton.click();
   await menuNav.getByRole('link', { name: 'FAQ', exact: true }).click();
-  await rider.waitForURL('**/#faq');
+  await passenger.waitForURL('**/#faq');
   await menuNav.waitFor({ state: 'hidden' });
-  const mobileFaq = rider.getByRole('region', { name: 'Before you board.' });
+  const mobileFaq = passenger.getByRole('region', { name: 'Before you board.' });
   const faqHeading = mobileFaq.getByRole('heading');
   await faqHeading.waitFor();
-  await rider.waitForFunction(() => {
+  await passenger.waitForFunction(() => {
     const heading = document.querySelector('#faq-title').getBoundingClientRect();
     const header = document.querySelector('.site-header').getBoundingClientRect();
     return heading.top >= header.bottom && heading.bottom <= innerHeight;
@@ -254,29 +279,29 @@ try {
   await offlineQuestion.tap();
   await mobileFaq.getByText('You can open a downloaded ticket offline. The driver still needs internet to verify it.').waitFor();
   assert.equal(await mobileFaq.locator('details[open]').count(), 1);
-  assert.equal(await rider.evaluate(widthFits), true);
+  assert.equal(await passenger.evaluate(widthFits), true);
 
-  assert.equal(await rider.evaluate(widthFits), true);
-  await rider.getByRole('link', { name: 'Driver scanner', exact: true }).click();
-  await rider.waitForURL('**/driver');
-  await rider.getByRole('heading', { name: 'Boarding scanner.' }).waitFor();
-  assert.equal(await rider.getByLabel('Email', { exact: true }).count(), 0);
-  assert.equal(await rider.evaluate(widthFits), true);
-  await rider.getByRole('link', { name: 'Back to home' }).click();
-  await rider.getByRole('link', { name: 'Get a ticket', exact: true }).click();
-  await rider.waitForURL('**/rider');
+  assert.equal(await passenger.evaluate(widthFits), true);
+  await passenger.getByRole('link', { name: 'Driver scanner', exact: true }).click();
+  await passenger.waitForURL('**/driver');
+  await passenger.getByRole('heading', { name: 'Boarding scanner.' }).waitFor();
+  assert.equal(await passenger.getByLabel('Email', { exact: true }).count(), 0);
+  assert.equal(await passenger.evaluate(widthFits), true);
+  await passenger.getByRole('link', { name: 'Back to home' }).click();
+  await passenger.getByRole('link', { name: 'Get a ticket', exact: true }).click();
+  await passenger.waitForURL('**/passenger');
   const notice = 'Novac test mode. No real money will be charged.';
-  await rider.getByText(notice, { exact: true }).waitFor();
-  assert.equal(await rider.getByText(notice, { exact: true }).count(), 1);
-  assert.equal(await rider.getByRole('button', {
+  await passenger.getByText(notice, { exact: true }).waitFor();
+  assert.equal(await passenger.getByText(notice, { exact: true }).count(), 1);
+  assert.equal(await passenger.getByRole('button', {
     name: 'Continue to checkout', description: notice,
   }).count(), 1);
-  assert.equal(await rider.getByText('TEST CHECKOUT', { exact: true }).count(), 0);
+  assert.equal(await passenger.getByText('TEST CHECKOUT', { exact: true }).count(), 0);
 
-  assert.equal(await rider.getByRole('button', { name: /^From / }).evaluate(el => getComputedStyle(el).colorScheme), 'dark');
-  assert.equal(await rider.evaluate(widthFits), true);
-  async function expectRiderProgress(page, step, mobile = true) {
-    const steps = page.getByRole('list', { name: 'Rider steps' });
+  assert.equal(await passenger.getByRole('button', { name: /^From / }).evaluate(el => getComputedStyle(el).colorScheme), 'dark');
+  assert.equal(await passenger.evaluate(widthFits), true);
+  async function expectPassengerProgress(page, step, mobile = true) {
+    const steps = page.getByRole('list', { name: 'Passenger steps' });
     const items = steps.getByRole('listitem');
     assert.equal(await items.count(), 3);
     assert.equal(await items.nth(step - 1).getAttribute('aria-current'), 'step');
@@ -296,13 +321,13 @@ try {
       assert.ok(layout[0].top < layout[1].top && layout[1].top < layout[2].top);
     }
   }
-  await expectRiderProgress(rider, 1);
-  await rider.getByText('Choose a route to see the fare.', { exact: true }).waitFor();
-  const from = rider.getByRole('button', { name: /^From / });
-  const to = rider.getByRole('button', { name: /^To / });
-  const picker = rider.getByRole('dialog');
+  await expectPassengerProgress(passenger, 1);
+  await passenger.getByText('Choose a route to see the fare.', { exact: true }).waitFor();
+  const from = passenger.getByRole('button', { name: /^From / });
+  const to = passenger.getByRole('button', { name: /^To / });
+  const picker = passenger.getByRole('dialog');
   const stopSearch = picker.getByRole('searchbox', { name: 'Search stops' });
-  const option = name => picker.getByRole('listitem').filter({ has: rider.getByText(name, { exact: true }) }).getByRole('button');
+  const option = name => picker.getByRole('listitem').filter({ has: passenger.getByText(name, { exact: true }) }).getByRole('button');
   async function chooseStop(trigger, name, term = name) {
     await trigger.click();
     await stopSearch.fill(term);
@@ -317,71 +342,80 @@ try {
   await picker.getByText('No stops match.', { exact: false }).waitFor();
   await stopSearch.press('Escape');
   await picker.waitFor({ state: 'hidden' });
-  await rider.waitForFunction(() => document.activeElement?.getAttribute('aria-expanded') === 'false');
+  await passenger.waitForFunction(() => document.activeElement?.getAttribute('aria-expanded') === 'false');
   assert.equal(await from.evaluate(el => el === document.activeElement), true);
   await from.click();
   assert.equal(await stopSearch.inputValue(), '');
   await stopSearch.fill('su');
   await stopSearch.press('ArrowDown');
   assert.equal(await option('SUB').evaluate(el => el === document.activeElement), true);
-  await rider.keyboard.press('Enter');
+  await passenger.keyboard.press('Enter');
   await picker.waitFor({ state: 'hidden' });
   await to.click();
   assert.equal(await option('Tonkere Gate').count(), 0);
   assert.equal(await option('DSA / Ajose / Faculty of Agric').count(), 0);
   await option('Faculty of Agric').waitFor();
   await option('Ajose').waitFor();
+  await stopSearch.fill('road 1');
+  assert.equal(await option('Road 1 Gate').isDisabled(), true);
+  await option('Road 1 Gate').getByText('Fare pending').waitFor();
+  await stopSearch.press('Enter');
+  assert.equal(await picker.isVisible(), true);
+  assert.equal(await passenger.getByRole('button', { name: 'Continue to checkout' }).isDisabled(), true);
   await stopSearch.fill('dsa');
   await stopSearch.press('Enter');
   await picker.waitFor({ state: 'hidden' });
-  await rider.locator('.fare-card').getByText('₦100.00', { exact: true }).waitFor();
+  await passenger.locator('.fare-card').getByText('₦100.00', { exact: true }).waitFor();
   await chooseStop(from, 'Hall');
   assert.match(await to.textContent(), /Choose a destination/);
-  assert.equal(await rider.getByRole('button', { name: 'Continue to checkout' }).isEnabled(), false);
+  assert.equal(await passenger.getByRole('button', { name: 'Continue to checkout' }).isEnabled(), false);
   await to.click();
+  await option('Market').getByText('Fare pending').waitFor();
+  await option('SUB').getByText('Fare pending').waitFor();
+  assert.equal(await option('Road 1 Gate').count(), 0);
   await stopSearch.fill('intl school');
   await option('Int’l School').waitFor();
   assert.equal(await option('ICT').count(), 0);
   await picker.getByRole('button', { name: 'Close stop picker' }).click();
   await chooseStop(to, 'ICT', 'ic');
-  await rider.locator('.fare-card').getByText('₦200.00', { exact: true }).waitFor();
+  await passenger.locator('.fare-card').getByText('₦200.00', { exact: true }).waitFor();
   await chooseStop(from, 'SUB');
   await chooseStop(to, 'Road 7 Gate', 'road 7');
-  await rider.locator('.fare-card').getByText('₦300.00', { exact: true }).waitFor();
+  await passenger.locator('.fare-card').getByText('₦300.00', { exact: true }).waitFor();
   await chooseStop(from, 'Road 7 Gate');
   await chooseStop(to, 'Market', 'mark');
-  await rider.locator('.fare-card').getByText('₦400.00', { exact: true }).waitFor();
-  await rider.getByLabel('First name').fill('Demo');
-  await rider.getByLabel('Last name').fill('Rider');
-  await rider.getByLabel('Email', { exact: true }).fill('demo@example.test');
-  const fareSummary = rider.locator('.fare-card');
+  await passenger.locator('.fare-card').getByText('₦400.00', { exact: true }).waitFor();
+  await passenger.getByLabel('First name').fill('Demo');
+  await passenger.getByLabel('Last name').fill('Passenger');
+  await passenger.getByLabel('Email', { exact: true }).fill('demo@example.test');
+  const fareSummary = passenger.locator('.fare-card');
   await fareSummary.getByText('Road 7 Gate → Market', { exact: true }).waitFor();
   const fareSize = () => fareSummary.locator('strong').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
   assert.ok(await fareSize() >= 27);
-  await rider.setViewportSize({ width: 320, height: 700 });
-  await expectRiderProgress(rider, 1);
-  assert.equal(await rider.evaluate(widthFits), true);
+  await passenger.setViewportSize({ width: 320, height: 700 });
+  await expectPassengerProgress(passenger, 1);
+  assert.equal(await passenger.evaluate(widthFits), true);
   assert.ok(await fareSize() >= 27);
-  if (process.env.TALLY_RIDER_SCREENSHOT) {
-    await rider.screenshot({ path: process.env.TALLY_RIDER_SCREENSHOT, fullPage: true });
+  if (process.env.TALLY_PASSENGER_SCREENSHOT) {
+    await passenger.screenshot({ path: process.env.TALLY_PASSENGER_SCREENSHOT, fullPage: true });
   }
-  await rider.setViewportSize({ width: 1440, height: 900 });
-  await expectRiderProgress(rider, 1, false);
+  await passenger.setViewportSize({ width: 1440, height: 900 });
+  await expectPassengerProgress(passenger, 1, false);
   assert.ok(await fareSize() >= 40);
   await to.click();
   const desktopPicker = await picker.boundingBox();
   assert.ok(desktopPicker && Math.abs(desktopPicker.x + desktopPicker.width / 2 - 720) < 2);
   await option('Market').getByText('₦400.00', { exact: true }).waitFor();
   await picker.getByRole('button', { name: 'Close stop picker' }).click();
-  await rider.setViewportSize({ width: 390, height: 844 });
-  await rider.getByRole('button', { name: 'Continue to checkout' }).click();
-  await rider.waitForURL('**/payment/return?reference=*');
-  await expectRiderProgress(rider, 2);
-  await rider.getByRole('button', { name: 'Check payment status' }).click();
-  await rider.getByRole('heading', { name: 'Payment pending' }).waitFor();
-  await rider.getByText('Don’t pay again yet.', { exact: false }).waitFor();
-  assert.equal(await rider.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
-  await rider.evaluate(() => {
+  await passenger.setViewportSize({ width: 390, height: 844 });
+  await passenger.getByRole('button', { name: 'Continue to checkout' }).click();
+  await passenger.waitForURL('**/payment/return?reference=*');
+  await expectPassengerProgress(passenger, 2);
+  await passenger.getByRole('button', { name: 'Check payment status' }).click();
+  await passenger.getByRole('heading', { name: 'Payment pending' }).waitFor();
+  await passenger.getByText('Don’t pay again yet.', { exact: false }).waitFor();
+  assert.equal(await passenger.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
+  await passenger.evaluate(() => {
     window.tallyPassLabels = [];
     const original = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
@@ -389,55 +423,55 @@ try {
       return original.call(this, text, ...args);
     };
   });
-  await rider.getByRole('button', { name: 'Check again' }).click();
-  const showTicket = rider.getByRole('button', { name: 'Show your ticket' });
+  await passenger.getByRole('button', { name: 'Check again' }).click();
+  const showTicket = passenger.getByRole('button', { name: 'Show your ticket' });
   await showTicket.waitFor();
-  const currentStep = rider.locator('[aria-current="step"]');
+  const currentStep = passenger.locator('[aria-current="step"]');
   assert.match(await currentStep.textContent(), /Confirm payment/);
-  assert.equal(await rider.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
+  assert.equal(await passenger.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
   await showTicket.click();
   assert.match(await currentStep.textContent(), /Show your ticket/);
-  await expectRiderProgress(rider, 3);
-  assert.match(await rider.locator('figcaption').textContent(), /Road 7 Gate → Market.*Fare: ₦400\.00/s);
-  assert.match(await rider.locator('figcaption').textContent(), /Tally Pay test ticket/);
-  const ticketLabels = await rider.evaluate(() => window.tallyPassLabels);
+  await expectPassengerProgress(passenger, 3);
+  assert.match(await passenger.locator('figcaption').textContent(), /Road 7 Gate → Market.*Fare: ₦400\.00/s);
+  assert.match(await passenger.locator('figcaption').textContent(), /Tally Pay test ticket/);
+  const ticketLabels = await passenger.evaluate(() => window.tallyPassLabels);
   assert.ok(ticketLabels.includes('TEST TICKET'));
   assert.ok(ticketLabels.some(label => label.startsWith('FARE ')));
   assert.ok(!ticketLabels.some(label => label.startsWith('TEST FARE ')));
 
-  assert.match(await rider.locator('figcaption').textContent(), /Valid until .* (?:AM|PM)\. Boarding code:/);
-  assert.doesNotMatch(await rider.locator('figcaption').textContent(), /single use|WAT/i);
-  assert.equal(await rider.getByRole('heading', { name: 'Show your ticket' }).evaluate(el => el === document.activeElement), true);
-  assert.equal(await rider.evaluate(widthFits), true);
-  const qr = rider.getByRole('img', { name: 'Boarding ticket QR code' });
-  if (process.env.TALLY_PASS_SCREENSHOT) await rider.screenshot({ path: process.env.TALLY_PASS_SCREENSHOT, fullPage: true });
-  await rider.setViewportSize({ width: 1440, height: 900 });
+  assert.match(await passenger.locator('figcaption').textContent(), /Valid until .* (?:AM|PM)\. Boarding code:/);
+  assert.doesNotMatch(await passenger.locator('figcaption').textContent(), /single use|WAT/i);
+  assert.equal(await passenger.getByRole('heading', { name: 'Show your ticket' }).evaluate(el => el === document.activeElement), true);
+  assert.equal(await passenger.evaluate(widthFits), true);
+  const qr = passenger.getByRole('img', { name: 'Boarding ticket QR code' });
+  if (process.env.TALLY_PASS_SCREENSHOT) await passenger.screenshot({ path: process.env.TALLY_PASS_SCREENSHOT, fullPage: true });
+  await passenger.setViewportSize({ width: 1440, height: 900 });
   assert.equal(await currentStep.isVisible(), true);
-  assert.equal(await rider.evaluate(widthFits), true);
+  assert.equal(await passenger.evaluate(widthFits), true);
   assert.ok((await qr.boundingBox()).x > (await currentStep.boundingBox()).x);
-  await rider.setViewportSize({ width: 390, height: 844 });
+  await passenger.setViewportSize({ width: 390, height: 844 });
   await qr.waitFor();
-  const boardingCode = await rider.locator('code').textContent();
+  const boardingCode = await passenger.locator('code').textContent();
   assert.match(boardingCode, /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{3}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{3}$/);
-  await rider.getByRole('button', { name: 'Copy code' }).click();
-  await rider.getByText('Boarding code copied.', { exact: true }).waitFor();
-  assert.equal(await rider.evaluate(() => navigator.clipboard.readText()), boardingCode);
-  await rider.evaluate(() => {
+  await passenger.getByRole('button', { name: 'Copy code' }).click();
+  await passenger.getByText('Boarding code copied.', { exact: true }).waitFor();
+  assert.equal(await passenger.evaluate(() => navigator.clipboard.readText()), boardingCode);
+  await passenger.evaluate(() => {
     navigator.clipboard.writeText = async () => { throw new Error('Clipboard unavailable'); };
   });
-  await rider.getByRole('button', { name: 'Copy code' }).click();
-  assert.equal(await rider.getByRole('textbox', { name: 'Boarding code' }).inputValue(), boardingCode);
+  await passenger.getByRole('button', { name: 'Copy code' }).click();
+  assert.equal(await passenger.getByRole('textbox', { name: 'Boarding code' }).inputValue(), boardingCode);
 
 
   const [download] = await Promise.all([
-    rider.waitForEvent('download'), rider.getByRole('link', { name: 'Download ticket', exact: true }).click(),
+    passenger.waitForEvent('download'), passenger.getByRole('link', { name: 'Download ticket', exact: true }).click(),
   ]);
   assert.equal(download.suggestedFilename(), 'tally-pay-ticket.png');
   const png = await readFile(await download.path());
   assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
   const qrSource = 'data:image/png;base64,' + png.toString('base64');
   assert.equal(await qr.getAttribute('src'), qrSource, 'the displayed pass is the downloaded image');
-  const savedImage = await rider.evaluate(async src => {
+  const savedImage = await passenger.evaluate(async src => {
     const image = new Image();
     image.src = src;
     await image.decode();
@@ -457,7 +491,7 @@ try {
     id: ticket, boardingCode: null, redeemedAt: null, expiresAt: new Date(Date.now() + 600000).toISOString(),
     origin: 'Road 7 Gate', destination: 'Market',
   } } }));
-  await qrOnly.goto(rider.url());
+  await qrOnly.goto(passenger.url());
   await qrOnly.getByRole('button', { name: 'Check payment status' }).click();
   await qrOnly.getByRole('button', { name: 'Show your ticket' }).click();
   await qrOnly.getByRole('img', { name: 'Boarding ticket QR code' }).waitFor();
@@ -488,7 +522,7 @@ try {
   assert.equal((await scanRequest('0'.repeat(64), origin)).status, 401);
 
   const driver = await context.newPage();
-  // Feed the downloaded rider ticket to the camera path with a synthetic media stream.
+  // Feed the downloaded passenger ticket to the camera path with a synthetic media stream.
   await driver.addInitScript(source => {
     navigator.mediaDevices.getUserMedia = async () => {
       const canvas = document.createElement('canvas');
@@ -585,10 +619,10 @@ try {
   assert.equal(await driver.getByText(/full ticket id/i).count(), 0);
   await driver.reload();
   assert.equal(await accessKey.inputValue(), '');
-  await rider.reload();
-  await rider.getByRole('button', { name: 'Check payment status' }).click();
-  await rider.getByRole('heading', { name: 'Already used' }).waitFor();
-  assert.equal(await rider.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
+  await passenger.reload();
+  await passenger.getByRole('button', { name: 'Check payment status' }).click();
+  await passenger.getByRole('heading', { name: 'Already used' }).waitFor();
+  assert.equal(await passenger.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
 
   const account = await context.newPage();
   await account.goto(origin + '/driver?mode=account');

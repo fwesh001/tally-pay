@@ -12,7 +12,7 @@ test('driver key must be configured and match exactly', () => {
   assert.throws(() => authorizeDriver('Bearer ' + 'b'.repeat(64), key), { status: 401 });
   assert.doesNotThrow(() => authorizeDriver('Bearer ' + key, key));
 });
-test('QR produced by the rider can be decoded into the UUID accepted by the scanner', () => {
+test('QR produced by the passenger can be decoded into the UUID accepted by the scanner', () => {
   const id = '12345678-aaaa-4aaa-8aaa-bbbbbbbbbbbb';
   const code = QRCode.create(id).modules;
   const width = (code.size + 8) * 8;

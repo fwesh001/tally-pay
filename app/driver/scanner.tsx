@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 
 const rejected = {
   used: ['Already used', 'This pass has already been redeemed.'],
-  expired: ['Ticket expired', 'Ask the rider for a current ticket.'],
-  invalid: ['Ticket not found', 'Check the boarding code or scan the rider’s QR again.'],
+  expired: ['Ticket expired', 'Ask the passenger for a current ticket.'],
+  invalid: ['Ticket not found', 'Check the boarding code or scan the passenger’s QR again.'],
 } as const;
 
 const codeText = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -74,7 +74,7 @@ export function Scanner({ accountSession = false }: { accountSession?: boolean }
         setCursorSlot(0);
       } else if (result.status === 'throttled' || result.status === 'unavailable') {
         setNotice({ tone: 'rejected', heading: result.status === 'throttled' ? 'Too many incorrect codes' : 'Boarding codes are unavailable',
-          detail: result.status === 'throttled' ? 'Wait a minute or scan the QR instead.' : 'Scan the rider’s QR instead.' });
+          detail: result.status === 'throttled' ? 'Wait a minute or scan the QR instead.' : 'Scan the passenger’s QR instead.' });
       } else {
         const status: unknown = result.status;
         const outcome = status === 'used' || status === 'expired' || status === 'invalid' ? rejected[status] : undefined;

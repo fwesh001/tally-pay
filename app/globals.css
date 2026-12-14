@@ -78,8 +78,8 @@ h3 { font-size: 1.25rem; font-weight: 850; letter-spacing: -.035em; }
 .steps li:nth-child(2) .step-num { background: var(--sky); }
 .steps li:nth-child(3) .step-num { background: var(--coral); }
 .steps p, .driver-callout p, .work-panel > p { color: var(--muted); margin-top: .35rem; }
-.rider-faq { margin-block: clamp(2.7rem, 6vw, 4.5rem); }
-.rider-faq h2 { margin-block: .8rem 1.25rem; }
+.passenger-faq { margin-block: clamp(2.7rem, 6vw, 4.5rem); }
+.passenger-faq h2 { margin-block: .8rem 1.25rem; }
 .faq-list { display: grid; gap: .8rem; max-width: 54rem; }
 .faq-item { border-radius: 12px; overflow: hidden; }
 .faq-item > summary {
@@ -109,7 +109,7 @@ h3 { font-size: 1.25rem; font-weight: 850; letter-spacing: -.035em; }
 .back { display: inline-block; margin-bottom: 1.5rem; font-weight: 750; }
 .work-grid { display: grid; grid-template-columns: .88fr 1.12fr; align-items: start; gap: clamp(1.35rem, 5vw, 4rem); }
 .work-intro h1 { font-size: clamp(3rem, 6vw, 5.4rem); }
-.rider-page .work-intro > .tag { background: var(--lime); }
+.passenger-page .work-intro > .tag { background: var(--lime); }
 .driver-page .work-intro > .tag { background: var(--sky); }
 .work-panel { padding: clamp(1rem, 4vw, 2rem); }
 .progress-list { list-style: none; padding: 0; margin: 1.45rem 0 0; display: grid; gap: .6rem; }
@@ -178,33 +178,33 @@ p[role=status]:empty { margin: 0; }
 code { overflow-wrap: anywhere; }
 @media (max-width: 740px) {
   .hero, .work-grid { grid-template-columns: 1fr; }
-  .rider-page .work-intro > .tag { display: none; }
-  .rider-page .work-intro h1 { margin-block-start: 0; }
-  .rider-page .progress-list {
+  .passenger-page .work-intro > .tag { display: none; }
+  .passenger-page .work-intro h1 { margin-block-start: 0; }
+  .passenger-page .progress-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: .45rem; margin-block-start: 1.1rem; max-width: 31rem;
   }
-  .rider-page .work-intro .progress-list li {
+  .passenger-page .work-intro .progress-list li {
     display: grid; gap: .45rem; min-width: 0; padding: 0;
     border: 0; background: transparent; color: var(--ink); text-align: center;
   }
-  .rider-page .progress-list li::before {
+  .passenger-page .progress-list li::before {
     content: ""; display: block; height: .55rem;
     border: var(--line); border-radius: 4px; background: var(--white);
   }
-  .rider-page .progress-list li[data-step-state="complete"]::before {
+  .passenger-page .progress-list li[data-step-state="complete"]::before {
     background: var(--accent-ink);
   }
-  .rider-page .progress-list li[aria-current]::before {
+  .passenger-page .progress-list li[aria-current]::before {
     background: var(--lime); box-shadow: 2px 2px var(--shadow);
   }
-  .rider-page .progress-list b { display: none; }
-  .rider-page .step-label-full {
+  .passenger-page .progress-list b { display: none; }
+  .passenger-page .step-label-full {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip-path: inset(50%); white-space: nowrap;
   }
-  .rider-page .step-label-short { display: block; color: var(--ink); font-size: .82rem; font-weight: 650; }
-  .rider-page .progress-list li[aria-current] .step-label-short { font-weight: 900; }
+  .passenger-page .step-label-short { display: block; color: var(--ink); font-size: .82rem; font-weight: 650; }
+  .passenger-page .progress-list li[aria-current] .step-label-short { font-weight: 900; }
   .hero-art { max-width: 500px; }
   .steps { grid-template-columns: 1fr; }
   .driver-callout { align-items: flex-start; flex-direction: column; }

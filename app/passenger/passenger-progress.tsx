@@ -4,8 +4,8 @@ const steps = [
   { label: 'Show your ticket', shortLabel: 'Ticket' },
 ];
 
-export function RiderProgress({ current }: { current: 1 | 2 | 3 }) {
-  return <ol className="progress-list" aria-label="Rider steps" role="list">
+export function PassengerProgress({ current }: { current: 1 | 2 | 3 }) {
+  return <ol className="progress-list" aria-label="Passenger steps" role="list">
     {steps.map(({ label, shortLabel }, index) => {
       const step = index + 1;
       return <li key={label} aria-current={current === step ? 'step' : undefined}
