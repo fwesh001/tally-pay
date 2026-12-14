@@ -69,7 +69,7 @@ export function VerificationPanel({reference}: {reference?: string}) {
       <div className="work-intro">
         <span className="tag">RIDER / {showTicket ? '03' : '02'}</span>
         <h1 tabIndex={-1} ref={heading}>{showTicket ? 'Show your ticket' : reference ? 'Confirm payment.' : 'Payment return.'}</h1>
-        <p>{showTicket ? 'Show the ticket to your driver at boarding.' : reference ? 'Check that Novac has verified your test payment.' : 'No matching payment reference was supplied.'}</p>
+        <p>{showTicket ? 'Show the ticket to your driver at boarding.' : reference ? 'Check that Novac has verified your payment.' : 'No matching payment reference was supplied.'}</p>
         <RiderProgress current={showTicket ? 3 : 2} />
       </div>
       {showTicket && usable && ticket ? <section className="ticket-display" aria-label="Your boarding ticket">
@@ -77,7 +77,7 @@ export function VerificationPanel({reference}: {reference?: string}) {
           <picture><img src={pass} width={passWidth} height={passHeight} alt="Boarding ticket QR code" /></picture>
           <figcaption className="ticket-caption">
             Tally Pay test ticket. {ticket.origin} → {ticket.destination}.
-            {Number.isInteger(ticket.fareMinor) && <>Test fare: {formatTicketFare(ticket.fareMinor)}. </>}
+            {Number.isInteger(ticket.fareMinor) && <>Fare: {formatTicketFare(ticket.fareMinor)}. </>}
             Valid until {expires}. {code ? <>Boarding code: <code>{code}</code></> : 'Show this QR to board.'}
           </figcaption>
         </figure>
@@ -90,7 +90,6 @@ export function VerificationPanel({reference}: {reference?: string}) {
           <input readOnly value={code} onFocus={event => event.target.select()} />
         </label>}
       </section> : <section className="panel work-panel" aria-labelledby="ticket-title">
-        <span className="tag">NOVAC TEST MODE</span>
         <h2 id="ticket-title">{showTicket ? 'Your boarding ticket' : 'Payment status'}</h2>
         {!reference && <Link className="button primary" href="/rider">Go to rider checkout</Link>}
         {reference && <div role="status" aria-atomic="true">
