@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Route } from '@/lib/store';
+import { StopPicker } from './rider/stop-picker';
 
 const formatFare = (fare: number) => new Intl.NumberFormat('en-NG', {style:'currency', currency:'NGN'}).format(fare / 100);
 
@@ -60,21 +61,20 @@ export function CheckoutForm() {
 
   return <form onSubmit={submit} className="checkout-form">
     <div className="field-pair">
-      <label>From<select value={origin} required disabled={!routes.length} onChange={event => {
-        setOrigin(event.currentTarget.value);
-        setRouteId('');
-        setMessage('');
-      }}>
-        <option value="">Choose a departure</option>
-        {origins.map(stop => <option key={stop} value={stop}>{stop}</option>)}
-      </select></label>
-      <label>To<select value={routeId} required disabled={!destinations.length}
-        onChange={event => { setRouteId(event.currentTarget.value); setMessage(''); }}>
-        <option value="">Choose a destination</option>
-        {destinations.map(route => <option key={route.id} value={route.id}>
-          {route.destination}{route.isDemo ? ' (sample)' : ''}
-        </option>)}
-      </select></label>
+      <StopPicker label="From" title="Choose a departure" placeholder="Choose a departure"
+        options={origins.map(stop => ({ value: stop, label: stop }))} value={origin}
+        onChange={stop => {
+          if (stop === origin) return;
+          setOrigin(stop);
+          setRouteId('');
+          setMessage('');
+        }} />
+      <StopPicker label="To" title="Choose a destination" placeholder="Choose a destination"
+        options={destinations.map(route => ({
+          value: route.id, label: route.destination + (route.isDemo ? ' (sample)' : ''),
+          detail: formatFare(route.fareMinor),
+        }))} value={routeId}
+        onChange={route => { setRouteId(route); setMessage(''); }} />
     </div>
     <p className="ride-status" role="status">
       {routeStatus === 'error' ? routeHint + '. Refresh the page to try again.' : routeHint}
