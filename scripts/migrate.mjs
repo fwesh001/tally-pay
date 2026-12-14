@@ -9,7 +9,7 @@ if (!url) {
   const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 8000 });
   try {
     await client.connect();
-    for (const migration of ['001_init.sql', '002_boarding_codes.sql', '003_oau_routes.sql']) {
+    for (const migration of ['001_init.sql', '002_boarding_codes.sql', '003_oau_routes.sql', '004_bidirectional_oau_routes.sql']) {
       await client.query(await readFile(new URL('../db/' + migration, import.meta.url), 'utf8'));
     }
     console.log('Tally Pay schema, boarding codes and OAU routes are ready.');

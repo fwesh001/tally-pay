@@ -1,6 +1,6 @@
 # Tally Pay
 
-OAU Builders Jam prototype for shuttle fare payment and single-use boarding tickets. Riders choose a one-way OAU route and see the fare before paying. Checkout and verification use Novac **test mode** only; no real fares are collected. It issues QR tickets for the authenticated driver scanner.
+OAU Builders Jam prototype for shuttle fare payment and single-use boarding tickets. Riders choose a direction on an OAU route and see the fare before paying. Checkout and verification use Novac **test mode** only; no real fares are collected. It issues QR tickets for the authenticated driver scanner.
 
 ## Run it
 
@@ -51,4 +51,4 @@ In the **Tally Pay** Supabase SQL Editor, run [`db/002_boarding_codes.sql`](db/0
 
 ### Install the OAU fare list on an existing deployment
 
-Run [`db/003_oau_routes.sql`](db/003_oau_routes.sql) in the **Tally Pay** Supabase SQL Editor, or run `npm run db:migrate` against that database. It adds 12 one-way route entries and hides the sample from new checkouts without breaking existing sample passes. Slash-separated destinations remain grouped until the team confirms how they should be split. Verification uses the amount recorded at checkout, even if a route fare later changes.
+Run `npm run db:migrate` against the **Tally Pay** database. If applying SQL manually, run [`db/003_oau_routes.sql`](db/003_oau_routes.sql) and then [`db/004_bidirectional_oau_routes.sql`](db/004_bidirectional_oau_routes.sql). The final catalog has 16 stop pairs (32 directions), with the same fare both ways. Sample and previously grouped choices are hidden from new checkouts without changing existing passes. Verification uses the amount recorded at checkout, even if a route fare later changes.

@@ -285,3 +285,42 @@ test('all twelve OAU routes use the listed fares, and the sample becomes checkou
   assert.equal(old.ticket?.origin, 'Demo Stop A');
   assert.equal((await store.redeem(old.ticket!.id)).status, 'accepted');
 });
+
+test('confirmed stops are independent, every route reverses at the same fare, and old grouped tickets survive', async () => {
+  await migrate('003_oau_routes.sql');
+  const fake = demoProvider();
+  const service = createPaymentService(store, fake.provider, origin);
+  const token = newBuyerToken();
+  const grouped = await service.start('oau-hall-international-school-pg-college-ict', buyer, token);
+
+  for (let i = 0; i < 2; i++) await migrate('004_bidirectional_oau_routes.sql');
+  const routes = await store.routes();
+  assert.equal(routes.length, 32);
+  assert.equal(routes.filter(route => route.id.endsWith('-return')).length, 16);
+  assert.ok(routes.every(route => !route.isDemo && !route.destination.includes('/') && !route.origin.includes('/')));
+  for (const route of routes.filter(route => !route.id.endsWith('-return'))) {
+    assert.deepEqual(await store.route(route.id + '-return'), {
+      ...route, id: route.id + '-return', origin: route.destination, destination: route.origin,
+    });
+  }
+
+  for (const [id, label, fareMinor] of [
+    ['oau-sub-dsa', 'DSA', 10000], ['oau-sub-ajose', 'Ajose', 10000],
+    ['oau-sub-faculty-of-agric', 'Faculty of Agric', 10000], ['oau-hall-ict', 'ICT', 20000],
+    ['oau-hall-pg-college', 'PG College', 20000], ['oau-hall-international-school', 'Int’l School', 20000],
+  ] as const) {
+    assert.equal((await store.route(id))?.destination, label);
+    const order = await service.start(id + '-return', buyer, token);
+    assert.equal(order.fareMinor, fareMinor);
+    assert.equal(fake.captured.at(-1)?.fareMinor, fareMinor);
+  }
+
+  await assert.rejects(service.start('oau-hall-international-school-pg-college-ict', buyer, token), { status: 404 });
+  await assert.rejects(service.start('oau-sub-dsa-ajose-faculty-of-agric', buyer, token), { status: 404 });
+  await assert.rejects(service.start('demo-shuttle', buyer, token), { status: 404 });
+  const old = await service.verify(grouped.reference, token);
+  assert.equal(old.ticket?.destination, 'Int’l School / PG College / ICT');
+  assert.deepEqual(await store.redeem(old.ticket!.id), {
+    status: 'accepted', origin: 'Hall', destination: 'Int’l School / PG College / ICT',
+  });
+});
