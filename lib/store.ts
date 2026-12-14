@@ -8,7 +8,7 @@ export interface Database extends Queryable {
 }
 export type Route = { id: string; origin: string; destination: string; fareMinor: number; currency: 'NGN'; isDemo: boolean };
 type Attempt = { reference: string; routeId: string; fareMinor: number; currency: 'NGN'; mode: 'test'; status: 'pending' | 'failed' | 'verified' };
-export type Ticket = { id: string; boardingCode: string | null; expiresAt: Date; redeemedAt: Date | null; origin: string; destination: string };
+export type Ticket = { id: string; fareMinor: number; boardingCode: string | null; expiresAt: Date; redeemedAt: Date | null; origin: string; destination: string };
 
 export type ScanResult =
   | { status: 'accepted'; origin: string; destination: string }
@@ -49,7 +49,7 @@ async function withBoardingCode(db: Queryable, ticket: Omit<Ticket, 'boardingCod
 }
 
 async function verifiedTicket(db: Queryable, reference: string, buyerHash: string) {
-  const [ticket] = await db.rows<Omit<Ticket, 'boardingCode'>>(`SELECT t.id, t.expires_at AS "expiresAt", t.redeemed_at AS "redeemedAt", r.origin, r.destination
+  const [ticket] = await db.rows<Omit<Ticket, 'boardingCode'>>(`SELECT t.id, t.expires_at AS "expiresAt", t.redeemed_at AS "redeemedAt", p.fare_minor AS "fareMinor", r.origin, r.destination
     FROM tally_pay.tickets t JOIN tally_pay.payment_attempts p ON p.reference = t.payment_reference
     JOIN tally_pay.routes r ON r.id = p.route_id
     WHERE p.reference = $1 AND p.buyer_hash = $2 AND p.status = 'verified'`, [reference, buyerHash]);

@@ -3,6 +3,7 @@ import logo from '../../icon.png';
 
 export type Ticket = {
   id: string;
+  fareMinor: number;
   boardingCode?: string | null;
   expiresAt: string;
   redeemedAt: string | null;
@@ -12,6 +13,10 @@ export type Ticket = {
 
 export const passWidth = 640;
 export const passHeight = 760;
+
+export function formatTicketFare(minor: number) {
+  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(minor / 100);
+}
 
 export function formatBoardingCode(code: Ticket['boardingCode']) {
   return code ? code.slice(0, 3) + '-' + code.slice(3) : null;
@@ -165,6 +170,11 @@ export async function renderTicket(ticket: Ticket) {
   ctx.fillStyle = lime;
   ctx.font = 'bold 17px monospace';
   ctx.fillText('SHUTTLE ROUTE', 38, 121);
+  if (Number.isInteger(ticket.fareMinor)) {
+    ctx.textAlign = 'right';
+    ctx.fillText('TEST FARE ' + formatTicketFare(ticket.fareMinor), 602, 121, 300);
+    ctx.textAlign = 'left';
+  }
   ctx.fillStyle = paper;
   ctx.font = 'bold 34px system-ui, sans-serif';
   ctx.fillText(ticket.origin + ' → ' + ticket.destination, 38, 163, 564);
