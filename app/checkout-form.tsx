@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { PendingDestination } from '@/lib/oau-destinations';
 import type { Route } from '@/lib/store';
+import { PaymentWait } from './payment-wait';
 import { StopPicker } from './passenger/stop-picker';
 
 const formatFare = (fare: number) => new Intl.NumberFormat('en-NG', {style:'currency', currency:'NGN'}).format(fare / 100);
@@ -28,6 +29,14 @@ export function CheckoutForm() {
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    const onReturn = (event: PageTransitionEvent) => {
+      if (event.persisted) setBusy(false);
+    };
+    window.addEventListener('pageshow', onReturn);
+    return () => window.removeEventListener('pageshow', onReturn);
+  }, []);
+
   const origins = [...new Set([...routes, ...pending].map(route => route.origin))].sort();
   const destinations = routes.filter(route => route.origin === origin);
   const destinationOptions = [
@@ -46,7 +55,7 @@ export function CheckoutForm() {
     event.preventDefault();
     if (busy || !selectedRoute) return;
     setBusy(true);
-    setMessage('Opening Novac checkout…');
+    setMessage('');
     const fields = new FormData(event.currentTarget);
     try {
       const response = await fetch('/api/payment-attempts', {
@@ -102,7 +111,10 @@ export function CheckoutForm() {
         : 'Choose a route to see the fare.'}</span>
     </div>
     <p className="checkout-disclosure" id="checkout-disclosure">Novac test mode. No real money will be charged.</p>
-    <button className="button primary wide" aria-describedby="checkout-disclosure" disabled={busy || !selectedRoute}>Continue to checkout</button>
-    <p role="status">{message}</p>
+    <button className="button primary wide" aria-describedby="checkout-disclosure" disabled={busy || !selectedRoute}>
+      {busy ? 'Opening Novac checkout…' : message ? 'Try again' : 'Continue to checkout'}
+    </button>
+    {busy && <PaymentWait />}
+    <p role="status">{busy ? <span className="sr-only">Opening Novac checkout…</span> : message}</p>
   </form>;
 }
