@@ -8,6 +8,8 @@ const formatFare = (fare: number) => new Intl.NumberFormat('en-NG', {style:'curr
 export function CheckoutForm() {
   const [routes, setRoutes] = useState<Route[]>([]);
   const [routeStatus, setRouteStatus] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');
+  const [origin, setOrigin] = useState('');
+  const [routeId, setRouteId] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -22,16 +24,21 @@ export function CheckoutForm() {
     return () => controller.abort();
   }, []);
 
+  const origins = [...new Set(routes.map(route => route.origin))].sort();
+  const destinations = routes.filter(route => route.origin === origin)
+    .sort((a, b) => a.destination.localeCompare(b.destination));
+  const selectedRoute = destinations.find(route => route.id === routeId);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !selectedRoute) return;
     setBusy(true);
     setMessage('Opening Novac test checkout…');
     const fields = new FormData(event.currentTarget);
     try {
       const response = await fetch('/api/payment-attempts', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ routeId: fields.get('routeId'), buyer: {
+        body: JSON.stringify({ routeId: selectedRoute.id, buyer: {
           email: fields.get('email'), firstName: fields.get('firstName'), lastName: fields.get('lastName'),
         } }),
       });
@@ -45,26 +52,38 @@ export function CheckoutForm() {
   }
 
   const routeHint = {
-    loading: 'Loading demo routes…',
+    loading: 'Loading rides…',
     ready: '',
     empty: 'No rides available',
     error: 'Couldn’t load rides',
   }[routeStatus];
 
   return <form onSubmit={submit} className="checkout-form">
-    <label>Ride<select name="routeId" required disabled={!routes.length} aria-describedby="ride-status">
-      {!routes.length && <option value="">{routeHint}</option>}
-      {routes.map(route => <option key={route.id} value={route.id}>
-        {route.origin} → {route.destination} · {formatFare(route.fareMinor)}{route.isDemo ? ' (demo)' : ''}
-      </option>)}
-    </select></label>
-    <p id="ride-status" className="ride-status" role="status">
-      {routeStatus === 'error' ? 'Refresh the page to try again.' : routeHint}
+    <div className="field-pair">
+      <label>From<select value={origin} required disabled={!routes.length} onChange={event => {
+        setOrigin(event.currentTarget.value);
+        setRouteId('');
+        setMessage('');
+      }}>
+        <option value="">Choose a departure</option>
+        {origins.map(stop => <option key={stop} value={stop}>{stop}</option>)}
+      </select></label>
+      <label>To<select value={routeId} required disabled={!destinations.length}
+        onChange={event => { setRouteId(event.currentTarget.value); setMessage(''); }}>
+        <option value="">Choose a destination</option>
+        {destinations.map(route => <option key={route.id} value={route.id}>
+          {route.destination}{route.isDemo ? ' (sample)' : ''}
+        </option>)}
+      </select></label>
+    </div>
+    <p className="ride-status" role="status">
+      {selectedRoute ? <><b>Fare: {formatFare(selectedRoute.fareMinor)}</b>{selectedRoute.isDemo ? ' (sample)' : ''}</>
+        : routeStatus === 'error' ? routeHint + '. Refresh the page to try again.' : routeHint}
     </p>
     <div className="field-pair"><label>First name<input name="firstName" maxLength={60} required autoComplete="given-name" /></label>
     <label>Last name<input name="lastName" maxLength={60} required autoComplete="family-name" /></label></div>
     <label>Test email<input type="email" name="email" maxLength={254} required autoComplete="email" /></label>
-    <button className="button primary wide" disabled={busy || !routes.length}>Continue to test checkout</button>
+    <button className="button primary wide" disabled={busy || !selectedRoute}>Continue to test checkout</button>
     <p role="status">{message}</p>
   </form>;
 }
