@@ -171,6 +171,31 @@ try {
     await route.abort('blockedbyclient');
   });
 
+  const oldCheckout = await fetch(origin + '/rider', { redirect: 'manual' });
+  assert.equal(oldCheckout.status, 308);
+  assert.equal(oldCheckout.headers.get('location'), '/passenger');
+
+  const { routes, pendingDestinations } = await (await fetch(origin + '/api/routes')).json();
+  assert.equal(routes.length, 32);
+  assert.equal(pendingDestinations.length, 22);
+  const expectedStops = {
+    "Hall": ["ICT","Int’l School","PG College","Religious Grounds","Market","SUB"],
+    "ICT": ["Hall","SUB","Road 7 Gate","Market"],
+    "Int’l School": ["Road 7 Gate","Hall","SUB","ICT"],
+    "Market": ["Road 7 Gate","SUB","Tonkere Gate","Road 1 Gate","ICT","Hall"],
+    "Ojaja": ["SUB","Hall"],
+    "PG College": ["Road 7 Gate","Hall","SUB","Market"],
+    "Religious Grounds": ["Hall","Road 1 Gate","Market","Ojaja"],
+    "Road 1 Gate": ["Religious Grounds","Road 7 Gate","SUB","Market"],
+    "Road 7 Gate": ["Market","Road 1 Gate","SUB","ICT","Int’l School"],
+    "SUB": ["Road 1 Gate","Central Academics Area","Market","DSA","Ajose","Faculty of Agric","Spider Building","Ojaja","Road 7 Gate"],
+  };
+  for (const [from, expected] of Object.entries(expectedStops)) {
+    const offered = [...routes, ...pendingDestinations]
+      .filter(route => route.origin === from).map(route => route.destination);
+    assert.deepEqual(offered.sort(), expected.sort(), from);
+  }
+
   const routeCheck = await context.newPage();
   for (const [status, fixture, label] of [[200, { routes: [] }, 'No rides available'],
     [503, { error: 'Unavailable' }, 'Couldn’t load rides']]) {
@@ -331,6 +356,12 @@ try {
   assert.equal(await option('DSA / Ajose / Faculty of Agric').count(), 0);
   await option('Faculty of Agric').waitFor();
   await option('Ajose').waitFor();
+  await stopSearch.fill('road 1');
+  assert.equal(await option('Road 1 Gate').isDisabled(), true);
+  await option('Road 1 Gate').getByText('Fare pending').waitFor();
+  await stopSearch.press('Enter');
+  assert.equal(await picker.isVisible(), true);
+  assert.equal(await passenger.getByRole('button', { name: 'Continue to checkout' }).isDisabled(), true);
   await stopSearch.fill('dsa');
   await stopSearch.press('Enter');
   await picker.waitFor({ state: 'hidden' });
@@ -339,6 +370,9 @@ try {
   assert.match(await to.textContent(), /Choose a destination/);
   assert.equal(await passenger.getByRole('button', { name: 'Continue to checkout' }).isEnabled(), false);
   await to.click();
+  await option('Market').getByText('Fare pending').waitFor();
+  await option('SUB').getByText('Fare pending').waitFor();
+  assert.equal(await option('Road 1 Gate').count(), 0);
   await stopSearch.fill('intl school');
   await option('Int’l School').waitFor();
   assert.equal(await option('ICT').count(), 0);

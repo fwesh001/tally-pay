@@ -25,7 +25,7 @@ The browser test starts a loopback-only app with a fresh test database and inter
 
 | Request | Contract |
 | --- | --- |
-| `GET /api/routes` | `{ routes: [{ id, origin, destination, fareMinor, currency, isDemo }] }`. For NGN, 100 minor units = ₦1. |
+| `GET /api/routes` | `{ routes: [{ id, origin, destination, fareMinor, currency, isDemo }], pendingDestinations: [{ origin, destination }] }`. For NGN, 100 minor units = ₦1. |
 | `POST /api/payment-attempts` | JSON: `{ routeId, buyer: { firstName, lastName, email } }`. The server chooses the fare. A successful request returns `{ reference, checkoutUrl, fareMinor, currency, mode }` and sets an HttpOnly checkout-session cookie. |
 | `GET /payment/return?reference=...` | Displays the verification screen. Any status in the URL is ignored. |
 | `POST /api/payment-attempts/:reference/verify` | Same-origin request in the browser session that started checkout. Returns `{ status: "pending" }`, `{ status: "failed" }`, or `{ status: "verified", ticket: { id, boardingCode, expiresAt, redeemedAt, origin, destination, fareMinor } }`. Follow that status or show the returned error. |
@@ -51,4 +51,4 @@ In the **Tally Pay** Supabase SQL Editor, run [`db/002_boarding_codes.sql`](db/0
 
 ### Install the OAU fare list on an existing deployment
 
-Run `npm run db:migrate` against the **Tally Pay** database. If applying SQL manually, run [`db/003_oau_routes.sql`](db/003_oau_routes.sql) and then [`db/004_bidirectional_oau_routes.sql`](db/004_bidirectional_oau_routes.sql). The final catalog has 16 stop pairs (32 directions), with the same fare both ways. Sample and previously grouped choices are hidden from new checkouts without changing existing passes. Verification uses the amount recorded at checkout, even if a route fare later changes.
+Run `npm run db:migrate` against the **Tally Pay** database. If applying SQL manually, run [`db/003_oau_routes.sql`](db/003_oau_routes.sql) and then [`db/004_bidirectional_oau_routes.sql`](db/004_bidirectional_oau_routes.sql). The fare table has 16 priced stop pairs (32 directions), with the same fare both ways. The Passenger selector also shows the newly listed directions without fares as **Fare pending**; they cannot start checkout. Only the listed new directions are shown, not their inferred reverses. Add a confirmed fare as an active route in a new migration to unlock that direction. Sample and previously grouped choices are hidden from new checkouts without changing existing passes. Verification uses the amount recorded at checkout, even if a route fare later changes.

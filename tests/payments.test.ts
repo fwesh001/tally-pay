@@ -324,3 +324,12 @@ test('confirmed stops are independent, every route reverses at the same fare, an
     status: 'accepted', origin: 'Hall', destination: 'Int’l School / PG College / ICT',
   });
 });
+
+
+test('an announced destination without a fare cannot start checkout', async () => {
+  const fake = demoProvider();
+  const service = createPaymentService(store, fake.provider, origin);
+  assert.equal((await store.routes()).some(route => route.origin === 'SUB' && route.destination === 'Road 1 Gate'), false);
+  await assert.rejects(service.start('oau-sub-road-1-gate', buyer, newBuyerToken()), { status: 404 });
+  assert.equal(fake.captured.length, 0);
+});
