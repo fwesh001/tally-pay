@@ -22,7 +22,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     {children}
     <footer className="site-footer"><div className="wrap footer-inner">
       <Link className="brand" href="/">Tally Pay</Link>
-      <span>OAU Builders Jam prototype · Novac test mode</span>
+      <span>OAU Builders Jam prototype</span>
     </div></footer>
   </body></html>;
 }

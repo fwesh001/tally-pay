@@ -60,7 +60,7 @@ export function createNovacClient(keys: {publicKey: string; secretKey: string}, 
         currency: input.currency,
         redirectUrl: input.returnUrl,
         checkoutCustomerData: input.buyer,
-        checkoutCustomizationData: { checkoutModalTitle: 'Tally Pay', paymentDescription: 'Demo shuttle fare' },
+        checkoutCustomizationData: { checkoutModalTitle: 'Tally Pay', paymentDescription: 'Shuttle fare' },
       });
       if (data.transactionReference !== input.reference || typeof data.paymentRedirectUrl !== 'string') throw new ProviderError();
       let url: URL;
