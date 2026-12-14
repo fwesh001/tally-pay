@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { PendingDestination } from '@/lib/oau-destinations';
 import type { Route } from '@/lib/store';
-import { StopPicker } from './rider/stop-picker';
+import { StopPicker } from './passenger/stop-picker';
 
 const formatFare = (fare: number) => new Intl.NumberFormat('en-NG', {style:'currency', currency:'NGN'}).format(fare / 100);
 

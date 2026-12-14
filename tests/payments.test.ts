@@ -14,7 +14,7 @@ const db: Database = {
   })),
 };
 const store = createStore(db);
-const buyer: Buyer = { firstName: 'Demo', lastName: 'Rider', email: 'demo@example.test' };
+const buyer: Buyer = { firstName: 'Demo', lastName: 'Passenger', email: 'demo@example.test' };
 const origin = 'http://localhost:3000';
 async function migrate(file: string) {
   await fixture.exec(await readFile(new URL('../db/' + file, import.meta.url), 'utf8'));
@@ -163,7 +163,7 @@ test('a provider availability failure does not issue a ticket', async () => {
   assert.equal(count, 0);
 });
 
-test('exactly one scan admits a rider, even when two drivers scan together', async () => {
+test('exactly one scan admits a passenger, even when two drivers scan together', async () => {
   const fake = demoProvider();
   const service = createPaymentService(store, fake.provider, origin);
   const token = newBuyerToken();

@@ -54,25 +54,25 @@ export default function Home() {
         <h1 id="home-title">Your ride.<br /> <span>Your ticket.</span></h1>
         <p>Pay for a campus shuttle on your phone and show a QR ticket when you’re ready to board.</p>
         <div className="hero-actions">
-          <Link className="button primary" href="/rider">Get a ticket <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M5 3h8v8" fill="none" stroke="currentColor" strokeWidth="1.8"/></svg></Link>
+          <Link className="button primary" href="/passenger">Get a ticket <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M5 3h8v8" fill="none" stroke="currentColor" strokeWidth="1.8"/></svg></Link>
           <Link className="button neutral" href="/driver">Driver scanner</Link>
         </div>
       </div>
       <TicketArtwork />
     </section>
     <section className="how" id="how" aria-labelledby="how-title">
-      <span className="tag">THE RIDER FLOW</span>
+      <span className="tag">THE PASSENGER FLOW</span>
       <h2 id="how-title">From stop to seat.</h2>
       <ol className="steps">{steps.map(([n, title, desc]) => <li className="panel" key={n}>
         <span className="step-num">{n}</span><h3>{title}</h3><p>{desc}</p>
       </li>)}</ol>
     </section>
-    <section className="rider-faq" id="faq" tabIndex={-1} aria-labelledby="faq-title">
-      <span className="tag">RIDER FAQ</span>
+    <section className="passenger-faq" id="faq" tabIndex={-1} aria-labelledby="faq-title">
+      <span className="tag">PASSENGER FAQ</span>
       <h2 id="faq-title">Before you board.</h2>
       <div className="faq-list">
         {riderFaq.map(([question, answer], index) =>
-          <details className="faq-item panel" name="rider-faq" key={question} open={index === 0}>
+          <details className="faq-item panel" name="passenger-faq" key={question} open={index === 0}>
             <summary>{question}<span className="faq-icon" aria-hidden="true" /></summary>
             <p>{answer}</p>
           </details>
@@ -81,7 +81,7 @@ export default function Home() {
     </section>
     <section className="driver-callout panel">
       <div><span className="tag">FOR OPERATORS</span><h2>Driving the shuttle?</h2>
-      <p>Open the scanner with your driver access key, then scan the rider’s QR or enter their boarding code.</p></div>
+      <p>Open the scanner with your driver access key, then scan the passenger’s QR or enter their boarding code.</p></div>
       <Link className="button neutral" href="/driver">Open driver scanner <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M5 3h8v8" fill="none" stroke="currentColor" strokeWidth="1.8"/></svg></Link>
     </section>
   </main>;

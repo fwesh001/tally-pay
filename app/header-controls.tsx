@@ -91,12 +91,12 @@ export function HeaderControls() {
     try { localStorage.setItem(THEME_KEY, next); }
     catch { /* switching still works for the current page */ }
   }
-  const rider = pathname === '/rider' || pathname.startsWith('/payment/');
+  const passenger = pathname === '/passenger' || pathname.startsWith('/payment/');
   const driver = pathname === '/driver';
   return <>
     <div className="desktop-controls">
       <nav aria-label="Main navigation">
-        <Link href="/rider" aria-current={rider ? 'page' : undefined}>Rider</Link>
+        <Link href="/passenger" aria-current={passenger ? 'page' : undefined}>Passenger</Link>
         <Link href="/driver" aria-current={driver ? 'page' : undefined}>Driver</Link>
         <Link href="/#faq">FAQ</Link>
       </nav>
@@ -112,7 +112,7 @@ export function HeaderControls() {
       <div className="mobile-drop" id="mobile-navigation" hidden={!open}>
         <nav aria-label="Mobile navigation">
           <Link className="drop-link" href="/" aria-current={pathname === '/' ? 'page' : undefined} onClick={() => setOpen(false)}><NavIcon kind="home" />Home</Link>
-          <Link className="drop-link" href="/rider" aria-current={rider ? 'page' : undefined} onClick={() => setOpen(false)}><NavIcon kind="ticket" />Rider</Link>
+          <Link className="drop-link" href="/passenger" aria-current={passenger ? 'page' : undefined} onClick={() => setOpen(false)}><NavIcon kind="ticket" />Passenger</Link>
           <Link className="drop-link" href="/driver" aria-current={driver ? 'page' : undefined} onClick={() => setOpen(false)}><NavIcon kind="scan" />Driver</Link>
           <Link className="drop-link" href="/#faq" onClick={() => setOpen(false)}><NavIcon kind="help" />FAQ</Link>
         </nav>

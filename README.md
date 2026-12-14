@@ -1,6 +1,6 @@
 # Tally Pay
 
-OAU Builders Jam prototype for shuttle fare payment and single-use boarding tickets. Riders choose a direction on an OAU route and see the fare before paying. Checkout and verification use Novac **test mode** only; no real fares are collected. It issues QR tickets for the authenticated driver scanner.
+OAU Builders Jam prototype for shuttle fare payment and single-use boarding tickets. Passengers choose a direction on an OAU route and see the fare before paying. Checkout and verification use Novac **test mode** only; no real fares are collected. It issues QR tickets for the authenticated driver scanner.
 
 ## Run it
 
@@ -9,17 +9,17 @@ Use Node.js 22 or later, npm, and a development PostgreSQL database.
 1. Run `npm ci`.
 2. Copy `.env.example` to `.env.local`. Set `DATABASE_URL` (use a test database and SSL for remote Postgres), `TALLY_APP_ORIGIN` (the exact URL the browser opens), your **Novac test** public and secret keys, and `TALLY_DRIVER_KEY`. Generate that separate driver key with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Never put the secret key in the repo, a `NEXT_PUBLIC_` variable, or WhatsApp.
 3. Run `npm run db:migrate` to create the isolated `tally_pay` schema, enable boarding codes, and seed the OAU fare list.
-4. Run `npm run dev`, open the URL you set, choose **Get a ticket** or open `/rider`, and use only Novac's test checkout methods. Return in the same browser session and choose **Check payment status**. The return URL does not itself authorize a ticket.
+4. Run `npm run dev`, open the URL you set, choose **Get a ticket** or open `/passenger`, and use only Novac's test checkout methods. Return in the same browser session and choose **Check payment status**. The return URL does not itself authorize a ticket.
 
 `npm run typecheck`, `npm test`, and `npm run build` run without merchant keys. The test suite uses PostgreSQL semantics through PGlite and a mocked Novac response; it does not send a payment. A real Novac sandbox run is a separate check.
 
-Run the whole rider-to-driver flow without a Novac account:
+Run the whole passenger-to-driver flow without a Novac account:
 ```sh
 npx playwright install chromium
 npm run build
 npm run test:browser
 ```
-The browser test starts a loopback-only app with a fresh test database and intercepted Novac responses. It verifies the rider QR, uses that QR as a synthetic camera input, and checks repeat redemption. It uses no real credentials or payments. The mock is a test fixture, not a public app mode.
+The browser test starts a loopback-only app with a fresh test database and intercepted Novac responses. It verifies the passenger QR, uses that QR as a synthetic camera input, and checks repeat redemption. It uses no real credentials or payments. The mock is a test fixture, not a public app mode.
 
 ## Frontend and driver contract
 
@@ -47,7 +47,7 @@ Live charges, payment reversals/refunds, merchant onboarding, deployment, and we
 
 ### Enable boarding codes on an existing deployment
 
-In the **Tally Pay** Supabase SQL Editor, run [`db/002_boarding_codes.sql`](db/002_boarding_codes.sql) once after `001_init.sql`. The change is additive, safe to rerun, and does not need a redeploy. The app keeps issuing and accepting QR tickets before the update. A rider with an unexpired, unused ticket can recheck payment in their original checkout browser to see its new boarding code; already-downloaded QR tickets still work unchanged.
+In the **Tally Pay** Supabase SQL Editor, run [`db/002_boarding_codes.sql`](db/002_boarding_codes.sql) once after `001_init.sql`. The change is additive, safe to rerun, and does not need a redeploy. The app keeps issuing and accepting QR tickets before the update. A passenger with an unexpired, unused ticket can recheck payment in their original checkout browser to see its new boarding code; already-downloaded QR tickets still work unchanged.
 
 ### Install the OAU fare list on an existing deployment
 
