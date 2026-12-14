@@ -1,15 +1,15 @@
 # Tally Pay | Progress and roadmap
 
-**Last updated: 13 December 2026.** [Builders Jam submission](https://build.gdgoau.com/): Tuesday, 15 December at 11:59 PM, per the organizer schedule. Aim to record the demo on Monday so Tuesday is for fixes and submission.
+**Last updated: 14 December 2026.** [Builders Jam submission](https://build.gdgoau.com/submit): Tuesday, 15 December at 11:59 PM, per the organizer schedule. Aim to record the demo on Monday so Tuesday is for fixes and submission.
 
 [Live demo](https://tally-pay-five.vercel.app/) · [Driver scanner](https://tally-pay-five.vercel.app/driver) · [Setup and API docs](README.md)
 
 ## Built and verified
 
-- [x] **Rider checkout:** choose a demo shuttle route and pay through Novac test mode. The backend checks the payment reference, fare, currency and mode before issuing a ticket. A verified payment issues at most one ticket.
+- [x] **Rider checkout:** choose a route and see its fare before checkout and pay through Novac test mode. The backend checks the payment reference, fare, currency and mode before issuing a ticket. A verified payment issues at most one ticket.
 - [x] **Boarding pass:** one downloadable PNG with a QR and a short boarding code. The rider can copy the code. The long ticket ID isn’t shown.
 - [x] **Driver scanner:** scan the QR or type/paste the six-character code. Both check the same ticket. A second redemption is rejected; expired tickets are not admitted. The demo uses a shared operator key; individual accounts aren’t built.
-- [x] **Deployment:** Vercel serves the app and API; Supabase stores payment attempts and tickets. The boarding-code migration is applied. The live app still uses the sample route and fare and accepts **test payments only**.
+- [x] **Deployment:** Vercel serves the app and API; Supabase stores payment attempts and tickets. The boarding-code migration is applied. The app accepts **test payments only**.
 - [x] **Verification:** Zabdiel completed a Novac sandbox checkout in the deployed app. The latest audited app passed 14 automated tests and the browser flow with mocked Novac, including replay rejection. The latest UI still needs a live two-phone rehearsal with the team.
 
 ## Before submission
@@ -19,10 +19,10 @@
 | Priority | Owner | Remaining work |
 | --- | --- | --- |
 | Registration | Samuel | Confirm all three teammates are registered and have uploaded their own Novac account screenshots. |
-| Demo accuracy | Samuel | Confirm one OAU route and fare. If not confirmed or approved for the demo, keep the route and fare clearly labeled as examples. |
+| Demo accuracy | Samuel | Confirm whether grouped destinations are distinct stops and whether any fares also apply in reverse. Only the listed one-way routes are seeded. |
 | First code fix | Zabdiel | Add server-side checkout rate limits and a cooldown per payment reference. Keep the same-payment retry path and show a clear retry message. Allow for students sharing one campus Wi-Fi IP. |
 | Rehearsal and QA | Zabdiel + Samuel; Victor helps with QA | Run one sandbox checkout on a rider phone, open the saved pass, and scan it on a driver phone. Try the short code against the same ticket and confirm it says **Already used**. Check an expired ticket and pending payment as well. No need for Victor to be available before starting. |
-| Demo slides and recording | Victor | Use the [9-slide Tally Pay deck](docs/tally-pay-builders-jam-deck.pdf) as the visual and story reference for the three-minute demo. Capture the real sandbox checkout, boarding acceptance and rejection of the same QR on the second scan. Use slide 7 to recap the run, not as an operator dashboard. Keep the route and fare labeled as examples until confirmed, and keep the driver key off camera. |
+| Demo slides and recording | Victor | Use the [9-slide Tally Pay deck](docs/tally-pay-builders-jam-deck.pdf) as the visual and story reference for the three-minute demo. Capture the real sandbox checkout, boarding acceptance and rejection of the same QR on the second scan. Use slide 7 to recap the run, not as an operator dashboard. Show the actual route selection and fare from the deployed app. Use the deck as a storyboard; replace any sample route shown on a slide with the route you record. Keep the driver key off camera. |
 | Submission and handoff | Samuel | Check the repository, live app and video links from a second account. Submit the project name, what it does, the problem it solves, the repo, the live URL and the demo. Slides are optional. |
 | If there’s rehearsal time | Zabdiel | Add Content Security Policy in report-only mode first. Rehearse checkout, theme, QR camera and PNG download before enforcing it. Don’t change the security policy just before recording without a retest. |
 
