@@ -19,7 +19,7 @@
 | Priority | Owner | Remaining work |
 | --- | --- | --- |
 | Registration | Samuel | Confirm all three teammates are registered and have uploaded their own Novac account screenshots. |
-| Demo accuracy | Samuel | Confirm whether grouped destinations are distinct stops and whether any fares also apply in reverse. Only the listed one-way routes are seeded. |
+| Demo accuracy | Samuel | Confirmed: the grouped destinations are separate stops, and the listed fare applies both ways. For recording, SUB ↔ Market is ₦100 each way. |
 | First code fix | Zabdiel | Add server-side checkout rate limits and a cooldown per payment reference. Keep the same-payment retry path and show a clear retry message. Allow for students sharing one campus Wi-Fi IP. |
 | Rehearsal and QA | Zabdiel + Samuel; Victor helps with QA | Run one sandbox checkout on a rider phone, open the saved pass, and scan it on a driver phone. Try the short code against the same ticket and confirm it says **Already used**. Check an expired ticket and pending payment as well. No need for Victor to be available before starting. |
 | Demo slides and recording | Victor | Use the [9-slide Tally Pay deck](docs/tally-pay-builders-jam-deck.pdf) as the visual and story reference for the three-minute demo. Capture the real sandbox checkout, boarding acceptance and rejection of the same QR on the second scan. Use slide 7 to recap the run, not as an operator dashboard. Show the actual route selection and fare from the deployed app. Use the deck as a storyboard; replace any sample route shown on a slide with the route you record. Keep the driver key off camera. |
