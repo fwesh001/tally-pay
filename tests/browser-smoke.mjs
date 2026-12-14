@@ -408,11 +408,41 @@ try {
   await option('Market').getByText('₦400.00', { exact: true }).waitFor();
   await picker.getByRole('button', { name: 'Close stop picker' }).click();
   await passenger.setViewportSize({ width: 390, height: 844 });
+  const waitBus = passenger.locator('[data-payment-wait]');
+  const checkoutEndpoint = origin + '/api/payment-attempts';
+  let finishOpening;
+  const opening = new Promise(resolve => { finishOpening = resolve; });
+  await passenger.route(checkoutEndpoint, async route => {
+    await opening;
+    await route.fulfill({ status: 503, json: { error: 'Checkout could not start.' } });
+  }, { times: 1 });
+  assert.equal(await waitBus.count(), 0);
   await passenger.getByRole('button', { name: 'Continue to checkout' }).click();
+  assert.equal(await passenger.getByRole('button', { name: 'Opening Novac checkout…' }).isDisabled(), true);
+  await waitBus.waitFor({ state: 'visible' });
+  assert.notEqual(await waitBus.locator('svg').evaluate(el => getComputedStyle(el.parentElement).animationName), 'none');
+  finishOpening();
+  await passenger.getByText('Checkout could not start.').waitFor();
+  await waitBus.waitFor({ state: 'detached' });
+  await passenger.getByRole('button', { name: 'Try again' }).click();
   await passenger.waitForURL('**/payment/return?reference=*');
   await expectPassengerProgress(passenger, 2);
+
+  let finishChecking;
+  const checking = new Promise(resolve => { finishChecking = resolve; });
+  await passenger.route('**/api/payment-attempts/*/verify', async route => {
+    await checking;
+    await route.continue();
+  }, { times: 1 });
+  await passenger.emulateMedia({ reducedMotion: 'reduce' });
   await passenger.getByRole('button', { name: 'Check payment status' }).click();
+  assert.equal(await passenger.getByRole('button', { name: 'Checking your payment…' }).isDisabled(), true);
+  await waitBus.waitFor({ state: 'visible' });
+  assert.equal(await waitBus.locator('svg').evaluate(el => getComputedStyle(el.parentElement).animationName), 'none');
+  finishChecking();
   await passenger.getByRole('heading', { name: 'Payment pending' }).waitFor();
+  await waitBus.waitFor({ state: 'detached' });
+  await passenger.emulateMedia({ reducedMotion: 'no-preference' });
   await passenger.getByText('Don’t pay again yet.', { exact: false }).waitFor();
   assert.equal(await passenger.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
   await passenger.evaluate(() => {
@@ -426,6 +456,7 @@ try {
   await passenger.getByRole('button', { name: 'Check again' }).click();
   const showTicket = passenger.getByRole('button', { name: 'Show your ticket' });
   await showTicket.waitFor();
+  assert.equal(await waitBus.count(), 0);
   const currentStep = passenger.locator('[aria-current="step"]');
   assert.match(await currentStep.textContent(), /Confirm payment/);
   assert.equal(await passenger.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
