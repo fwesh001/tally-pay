@@ -51,5 +51,6 @@ In the **Tally Pay** Supabase SQL Editor, run [`db/002_boarding_codes.sql`](db/0
 
 ### Install the OAU fare list on an existing deployment
 
-Run `npm run db:migrate` against the **Tally Pay** database. If applying SQL manually, run [`db/003_oau_routes.sql`](db/003_oau_routes.sql) and then [`db/004_bidirectional_oau_routes.sql`](db/004_bidirectional_oau_routes.sql). The fare table has 16 priced stop pairs (32 directions), with the same fare both ways. The Passenger selector also shows the newly listed directions without fares as **Fare pending**; they cannot start checkout. Only the listed new directions are shown, not their inferred reverses. Add a confirmed fare as an active route in a new migration to unlock that direction. Sample and previously grouped choices are hidden from new checkouts without changing existing passes. Verification uses the amount recorded at checkout, even if a route fare later changes.
+Run `npm run db:migrate` against the **Tally Pay** database. For an existing installation already on migration 004, apply only [`db/005_confirmed_oau_fares.sql`](db/005_confirmed_oau_fares.sql). The fare table has 54 priced directions: the original 32 and 22 newly confirmed directions. No unlisted return routes are inferred. The 22 additional directions show as **Fare pending** until the migration runs. Existing tickets and recorded prices are not changed.
+
 Built for the GDGOAU Builders Jam Hackathon
