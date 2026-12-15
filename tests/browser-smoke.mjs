@@ -28,7 +28,7 @@ const origin = 'http://127.0.0.1:' + webPort;
 const driverKey = randomBytes(32).toString('hex');
 let next, browser;
 try {
-  for (const migration of ['001_init.sql', '002_boarding_codes.sql', '003_oau_routes.sql', '004_bidirectional_oau_routes.sql']) {
+  for (const migration of ['001_init.sql', '002_boarding_codes.sql', '003_oau_routes.sql', '004_bidirectional_oau_routes.sql', '005_confirmed_oau_fares.sql']) {
     await db.exec(await readFile(new URL('../db/' + migration, import.meta.url), 'utf8'));
   }
   await socket.start();
@@ -176,8 +176,8 @@ try {
   assert.equal(oldCheckout.headers.get('location'), '/passenger');
 
   const { routes, pendingDestinations } = await (await fetch(origin + '/api/routes')).json();
-  assert.equal(routes.length, 32);
-  assert.equal(pendingDestinations.length, 22);
+  assert.equal(routes.length, 54);
+  assert.equal(pendingDestinations.length, 0);
   const expectedStops = {
     "Hall": ["ICT","Int’l School","PG College","Religious Grounds","Market","SUB"],
     "ICT": ["Hall","SUB","Road 7 Gate","Market"],
@@ -357,11 +357,8 @@ try {
   await option('Faculty of Agric').waitFor();
   await option('Ajose').waitFor();
   await stopSearch.fill('road 1');
-  assert.equal(await option('Road 1 Gate').isDisabled(), true);
-  await option('Road 1 Gate').getByText('Fare pending').waitFor();
-  await stopSearch.press('Enter');
-  assert.equal(await picker.isVisible(), true);
-  assert.equal(await passenger.getByRole('button', { name: 'Continue to checkout' }).isDisabled(), true);
+  await option('Road 1 Gate').getByText('₦200.00').waitFor();
+  assert.equal(await option('Road 1 Gate').isEnabled(), true);
   await stopSearch.fill('dsa');
   await stopSearch.press('Enter');
   await picker.waitFor({ state: 'hidden' });
@@ -370,8 +367,8 @@ try {
   assert.match(await to.textContent(), /Choose a destination/);
   assert.equal(await passenger.getByRole('button', { name: 'Continue to checkout' }).isEnabled(), false);
   await to.click();
-  await option('Market').getByText('Fare pending').waitFor();
-  await option('SUB').getByText('Fare pending').waitFor();
+  await option('Market').getByText('₦100.00').waitFor();
+  await option('SUB').getByText('₦100.00').waitFor();
   assert.equal(await option('Road 1 Gate').count(), 0);
   await stopSearch.fill('intl school');
   await option('Int’l School').waitFor();

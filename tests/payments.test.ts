@@ -333,3 +333,48 @@ test('an announced destination without a fare cannot start checkout', async () =
   await assert.rejects(service.start('oau-sub-road-1-gate', buyer, newBuyerToken()), { status: 404 });
   assert.equal(fake.captured.length, 0);
 });
+
+
+test('all confirmed fares unlock exactly the listed directions at the server price', async () => {
+  const expected = [
+    ['Hall', 'Market', 100],
+    ['Hall', 'SUB', 100],
+    ['ICT', 'Market', 300],
+    ['ICT', 'Road 7 Gate', 200],
+    ['ICT', 'SUB', 100],
+    ['Int’l School', 'ICT', 100],
+    ['Int’l School', 'Road 7 Gate', 200],
+    ['Int’l School', 'SUB', 200],
+    ['Market', 'Hall', 100],
+    ['Market', 'ICT', 300],
+    ['Market', 'Road 1 Gate', 300],
+    ['Ojaja', 'Hall', 200],
+    ['PG College', 'Market', 300],
+    ['PG College', 'Road 7 Gate', 200],
+    ['PG College', 'SUB', 100],
+    ['Religious Grounds', 'Market', 200],
+    ['Religious Grounds', 'Ojaja', 200],
+    ['Road 1 Gate', 'Market', 300],
+    ['Road 1 Gate', 'SUB', 200],
+    ['Road 7 Gate', 'ICT', 200],
+    ['Road 7 Gate', 'Int’l School', 200],
+    ['SUB', 'Road 1 Gate', 200],
+  ] as const;
+  const original = await store.routes();
+  for (let i = 0; i < 2; i++) await migrate('005_confirmed_oau_fares.sql');
+  const routes = await store.routes();
+  assert.equal(routes.length, 54);
+  for (const route of original) assert.deepEqual(await store.route(route.id), route);
+
+  const fake = demoProvider();
+  const service = createPaymentService(store, fake.provider, origin);
+  for (const [from, to, naira] of expected) {
+    const [route, duplicate] = routes.filter(item => item.origin === from && item.destination === to);
+    assert.ok(route, from + ' → ' + to);
+    assert.ok(!duplicate, from + ' → ' + to + ' is unique');
+    const order = await service.start(route.id, buyer, newBuyerToken());
+    assert.equal(order.fareMinor, naira * 100);
+    assert.equal(fake.captured.at(-1)?.fareMinor, naira * 100);
+  }
+  assert.equal(routes.some(route => route.origin === 'ICT' && route.destination === 'Int’l School'), false);
+});
