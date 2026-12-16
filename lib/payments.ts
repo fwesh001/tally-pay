@@ -9,7 +9,7 @@ export class PaymentFault extends Error {
 
 export const newBuyerToken = () => randomBytes(32).toString('hex');
 export const isBuyerToken = (token: unknown): token is string => typeof token === 'string' && /^[a-f0-9]{64}$/.test(token);
-const buyerHash = (token: string) => createHash('sha256').update(token).digest('hex');
+export const buyerHash = (token: string) => createHash('sha256').update(token).digest('hex');
 export const validReference = (value: unknown): value is string => typeof value === 'string' && /^tp[a-f0-9]{32}$/.test(value);
 
 export function createPaymentService(store: Store, provider: PaymentProvider, origin: string) {
