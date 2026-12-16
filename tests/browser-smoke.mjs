@@ -570,7 +570,7 @@ try {
       return stream;
     };
   }, qrSource);
-  await driver.goto(origin + '/driver');
+  await driver.goto(origin + '/driver?mode=key');
   const accessKey = driver.getByLabel('Driver access key');
   const codeField = driver.getByRole('textbox', { name: 'Boarding code', exact: true });
   const slots = driver.locator('.boarding-code-slot');
@@ -652,6 +652,54 @@ try {
   await passenger.getByRole('heading', { name: 'Already used' }).waitFor();
   assert.equal(await passenger.getByRole('img', { name: 'Boarding ticket QR code' }).count(), 0);
 
+  // The same checkout and driver pages work without an operator key.
+  const judge = await context.newPage();
+  await judge.goto(origin + '/driver');
+  assert.equal(await judge.getByLabel('Driver access key').count(), 0);
+  assert.equal(await judge.getByRole('button', { name: 'Scan QR' }).isEnabled(), true);
+  const startJudgeCheckout = () => context.request.post(origin + '/api/payment-attempts', {
+    headers: { origin }, data: { routeId: 'oau-sub-market', buyer: {
+      firstName: 'Test', lastName: 'Judge', email: 'judge@example.com',
+    } },
+  });
+  async function issueJudgeTicket() {
+    const checkout = await startJudgeCheckout();
+    assert.equal(checkout.status(), 201);
+    const { reference } = await checkout.json();
+    const verify = () => context.request.post(origin + '/api/payment-attempts/' + reference + '/verify', { headers: { origin } });
+    const pending = await verify();
+    assert.equal(pending.status(), 200);
+    assert.equal((await pending.json()).status, 'pending');
+    const verified = await verify();
+    assert.equal(verified.status(), 200);
+    const result = await verified.json();
+    assert.equal(result.status, 'verified');
+    return result.ticket;
+  }
+  function scanWithoutSession(ticketId) {
+    return fetch(scansUrl, { method: 'POST', headers: { origin, 'content-type': 'application/json' },
+      body: JSON.stringify({ ticketId }) });
+  }
+  const judgeTicket = await issueJudgeTicket();
+  assert.equal((await scanWithoutSession(judgeTicket.boardingCode)).status, 401);
+  const unrelated = await browser.newContext();
+  await unrelated.addCookies([{ name: 'tally_buyer', value: randomBytes(32).toString('hex'), url: origin }]);
+  const guardBefore = (await db.query('SELECT misses FROM tally_pay.boarding_code_guard WHERE singleton')).rows[0].misses;
+  assert.equal((await unrelated.request.post(scansUrl, { headers: { origin }, data: { ticketId: judgeTicket.boardingCode } })).status(), 404);
+  assert.equal((await db.query('SELECT misses FROM tally_pay.boarding_code_guard WHERE singleton')).rows[0].misses, guardBefore);
+  await unrelated.close();
+  const judgeCode = judge.getByRole('textbox', { name: 'Boarding code', exact: true });
+  for (const outcome of ['Boarding accepted', 'Already used']) {
+    await judgeCode.fill(judgeTicket.boardingCode);
+    await judge.getByRole('button', { name: 'Redeem ticket' }).click();
+    await judge.getByRole('heading', { name: outcome }).waitFor();
+  }
+  const cameraTicket = await issueJudgeTicket();
+  assert.equal((await scanWithoutSession(cameraTicket.id)).status, 200);
+  assert.equal((await scanWithoutSession(cameraTicket.id)).status, 409);
+  await judge.close();
+  console.log('Passed: keyless sandbox driver page redeems actual checkout tickets, scopes short codes, and rejects repeat scans.');
+
   const account = await context.newPage();
   await account.goto(origin + '/driver?mode=account');
   assert.equal(await account.getByRole('button', { name: 'Scan QR' }).count(), 0);
@@ -684,7 +732,7 @@ try {
   await account.getByRole('button', { name: 'Sign out' }).click();
   await account.getByRole('button', { name: 'Sign in as Demo Driver' }).waitFor();
   assert.equal(await account.getByRole('button', { name: 'Scan QR' }).count(), 0);
-  assert.equal((await context.request.post(scansUrl, { headers: { origin }, data: { ticketId: 'N7M4KX' } })).status(), 401);
+  assert.equal((await context.request.post(scansUrl, { headers: { origin }, data: { ticketId: 'N7M4KX' } })).status(), 404);
   console.log('Passed: demo-account sign-in, persistent browser session, redemption, duplicate rejection, sign-out and blocked unsigned scan.');
 
   console.log('Passed: mocked checkout → Step 3 → downloaded PNG QR → camera redemption → short-code repeat rejection; auth, origin, camera cleanup, system/manual theme, persisted overrides, mobile menu, accessible FAQ, reversible landing route, reduced motion, and empty/error selector states verified.');

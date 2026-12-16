@@ -3,7 +3,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { createNovacClient, ProviderError, type Buyer, type PaymentProvider, type Verification } from '../lib/novac';
-import { createPaymentService, newBuyerToken, parseCheckoutBody, PaymentFault } from '../lib/payments';
+import { buyerHash, createPaymentService, newBuyerToken, parseCheckoutBody, PaymentFault } from '../lib/payments';
 import { createStore, type Database } from '../lib/store';
 
 const fixture = new PGlite();
@@ -176,6 +176,25 @@ test('exactly one scan admits a passenger, even when two drivers scan together',
     { status: 'accepted', origin: 'Demo Stop A', destination: 'Demo Stop B' });
   assert.deepEqual(await store.redeem(paid.ticket.id), { status: 'used' });
   assert.ok((await service.verify(reference, token)).ticket?.redeemedAt);
+});
+
+test('public short codes require their own checkout and do not use the operator miss counter', async () => {
+  const service = createPaymentService(store, demoProvider().provider, origin);
+  const token = newBuyerToken();
+  const { reference } = await service.start('demo-shuttle', buyer, token);
+  const { ticket } = await service.verify(reference, token);
+  assert.ok(ticket?.boardingCode);
+  const subject = { buyerHash: buyerHash(token) };
+  const wrongSubject = { buyerHash: buyerHash(newBuyerToken()) };
+  const before = (await fixture.query<{ misses: number }>(
+    'SELECT misses FROM tally_pay.boarding_code_guard WHERE singleton')).rows[0].misses;
+  assert.deepEqual(await store.redeem(ticket.boardingCode, wrongSubject), { status: 'invalid' });
+  assert.equal((await fixture.query<{ misses: number }>(
+    'SELECT misses FROM tally_pay.boarding_code_guard WHERE singleton')).rows[0].misses, before);
+  const results = await Promise.all([store.redeem(ticket.boardingCode, subject), store.redeem(ticket.id)]);
+  assert.deepEqual(results.map(result => result.status).sort(), ['accepted', 'used']);
+  assert.deepEqual(await store.redeem(ticket.boardingCode, subject), { status: 'used' });
+  assert.deepEqual(await store.redeem(ticket.boardingCode, wrongSubject), { status: 'invalid' });
 });
 
 test('expired, unknown, and unverified tickets cannot board', async () => {
