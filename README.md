@@ -1,6 +1,6 @@
 # Tally Pay
 
-OAU Builders Jam prototype for shuttle fare payment and single-use boarding tickets. Passengers choose a direction on an OAU route and see the fare before paying. Checkout and verification use Novac **test mode** only; no real fares are collected. It issues QR tickets for the authenticated driver scanner.
+OAU Builders Jam prototype for shuttle fare payment and single-use boarding tickets. Passengers choose a direction on an OAU route and see the fare before paying. Checkout and verification use Novac **test mode** only; no real fares are collected. It issues single-use QR tickets that can be redeemed on the sandbox driver page.
 
 ## Run it
 
@@ -29,15 +29,21 @@ The browser test starts a loopback-only app with a fresh test database and inter
 | `POST /api/payment-attempts` | JSON: `{ routeId, buyer: { firstName, lastName, email } }`. The server chooses the fare. A successful request returns `{ reference, checkoutUrl, fareMinor, currency, mode }` and sets an HttpOnly checkout-session cookie. |
 | `GET /payment/return?reference=...` | Displays the verification screen. Any status in the URL is ignored. |
 | `POST /api/payment-attempts/:reference/verify` | Same-origin request in the browser session that started checkout. Returns `{ status: "pending" }`, `{ status: "failed" }`, or `{ status: "verified", ticket: { id, boardingCode, expiresAt, redeemedAt, origin, destination, fareMinor } }`. Follow that status or show the returned error. |
-| `POST /api/driver/scans` | Same-origin JSON: `{ ticketId }` (QR UUID or six-character boarding code), with the driver key as a Bearer token. Outcomes include accepted (200), used (409), expired (410), unknown (404) and short-code cooldown (429). |
+| `POST /api/driver/scans` | Same-origin JSON: `{ ticketId }` (QR UUID or six-character boarding code), using the full QR, the original checkout session for a short code, or an authorized operator. Outcomes include accepted (200), used (409), expired (410), unknown (404) and short-code cooldown (429). |
 
 Customer names and emails are passed to hosted checkout and not stored by Tally Pay. The backend checks reference, fare, currency, and test mode against the recorded attempt. Verification and a database uniqueness rule issue at most one ticket for the same payment. Tickets expire two hours after issuance.
 
-Open **Driver scanner** at `/driver` and enter the dedicated operator key. Choose **Scan QR** on HTTPS or localhost, or enter the six-character boarding code shown under the QR. QR and code redeem the same ticket. After eight unknown codes in a minute, manual codes pause briefly; QR scans still work. Wait for **Boarding accepted**. A repeat scan shows **Already used**, even if two drivers scan the same ticket together. The camera turns off after scanning; its feed stays in the browser. The shared driver key is for this demo only, stays in page memory, and must only be given to trusted operators.
+### Try the sandbox flow
+
+1. Open the [passenger page](https://tally-pay-five.vercel.app/passenger), pick **SUB → Market**, and pay with Novac's test checkout. Return to Tally Pay, verify payment, and open the ticket.
+2. Open the [same driver page](https://tally-pay-five.vercel.app/driver). Scan the ticket QR from another device, or copy the six-character code and paste it in the same browser you used to pay. No driver key is needed for this sandbox flow.
+3. Select **Redeem ticket** for manual entry and look for **Boarding accepted**. Redeem the same ticket again to see **Already used**.
+
+The camera feed stays in the browser and turns off after the scan. Operators who need to type a passenger's code on a separate device can use `/driver?mode=key` with their private key. After eight unknown operator codes in a minute, operator code entry pauses briefly; QR remains available. Do not publish the key.
 
 ### Demo driver sign-in
 
-Open `/driver?mode=account` to show a single named test profile approved by the Tally Pay team. Sign in off camera using the existing `TALLY_DRIVER_KEY`, then record the signed-in view. An expiring browser session handles scans without sending the key on every request. Sign out after the demo. The original `/driver` flow remains available as a fallback.
+Open `/driver?mode=account` to show a single named test profile approved by the Tally Pay team. Sign in off camera using the existing `TALLY_DRIVER_KEY`, then record the signed-in view. An expiring browser session handles scans without sending the key on every request. Sign out after the demo. The operator-key flow is also available at `/driver?mode=key`.
 
 This is a test profile, not school-authorized driver enrollment. It adds no public signup, pilot approvals, personal driver records, or route assignment.
 

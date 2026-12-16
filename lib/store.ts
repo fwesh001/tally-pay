@@ -76,11 +76,11 @@ export function createStore(db: Database) {
         WHERE reference = $1 AND buyer_hash = $2 AND status = 'pending'`, [reference, buyerHash]);
     },
     ticket: (reference: string, buyerHash: string) => verifiedTicket(db, reference, buyerHash),
-    async redeem(credential: string): Promise<ScanResult> {
+    async redeem(credential: string, scope?: { buyerHash: string }): Promise<ScanResult> {
       return db.transaction(async tx => {
         const byCode = credential.length === 6;
-        if (byCode) {
-          if (!await codesReady(tx)) return { status: 'unavailable' };
+        if (byCode && !await codesReady(tx)) return { status: 'unavailable' };
+        if (byCode && !scope) {
           // Lock before checking or incrementing the shared counter so parallel misses cannot bypass it.
           const [guard] = await tx.rows<{ misses: number }>(
             'SELECT misses FROM tally_pay.boarding_code_guard WHERE singleton FOR UPDATE');
@@ -99,9 +99,10 @@ export function createStore(db: Database) {
           JOIN tally_pay.routes r ON r.id = p.route_id
           WHERE ${byCode ? 't.id = (SELECT ticket_id FROM tally_pay.boarding_codes WHERE code = $1)' : 't.id = $1'}
             AND p.status = 'verified' AND p.provider_mode = 'test'
-          FOR UPDATE OF t`, [credential]);
+            ${scope ? 'AND p.buyer_hash = $2' : ''}
+          FOR UPDATE OF t`, scope ? [credential, scope.buyerHash] : [credential]);
         if (!ticket) {
-          if (byCode) await tx.rows('UPDATE tally_pay.boarding_code_guard SET misses = misses + 1 WHERE singleton');
+          if (byCode && !scope) await tx.rows('UPDATE tally_pay.boarding_code_guard SET misses = misses + 1 WHERE singleton');
           return { status: 'invalid' };
         }
         if (ticket.used) return { status: 'used' };
