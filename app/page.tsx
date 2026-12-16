@@ -81,7 +81,7 @@ export default function Home() {
     </section>
     <section className="driver-callout panel">
       <div><span className="tag">FOR OPERATORS</span><h2>Driving the shuttle?</h2>
-      <p>Open the scanner with your driver access key, then scan the passenger’s QR or enter their boarding code.</p></div>
+      <p>Open the scanner to try boarding with a Novac sandbox ticket.</p></div>
       <Link className="button neutral" href="/driver">Open driver scanner <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M5 3h8v8" fill="none" stroke="currentColor" strokeWidth="1.8"/></svg></Link>
     </section>
   </main>;
