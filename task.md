@@ -1,6 +1,6 @@
 # Tally Pay | Progress and roadmap
 
-**Last updated: 14 December 2026.** [Builders Jam submission](https://build.gdgoau.com/submit): Tuesday, 15 December at 11:59 PM, per the organizer schedule. Aim to record the demo on Monday so Tuesday is for fixes and submission.
+**Last updated: 14 December 2026.**
 
 [Live demo](https://tally-pay-five.vercel.app/) · [Driver scanner](https://tally-pay-five.vercel.app/driver) · [Setup and API docs](README.md)
 
@@ -12,25 +12,24 @@
 - [x] **Deployment:** Vercel serves the app and API; Supabase stores payment attempts and tickets. The boarding-code migration is applied. The app accepts **test payments only**.
 - [x] **Verification:** Zabdiel completed a Novac sandbox checkout in the deployed app. The latest audited app passed 14 automated tests and the browser flow with mocked Novac, including replay rejection. The latest UI still needs a live two-phone rehearsal with the team.
 
-## Before submission
+## Remaining work
 
-**Demo payment mode confirmed (13 December):** Samuel confirmed that a Novac-verified sandbox payment counts for the Builders Jam demo. Use test mode for rehearsal and recording; no real money is required. This does not change the requirements for accepting real fares in a campus pilot.
+**Demo payment mode confirmed (13 December):** Samuel confirmed that a Novac-verified sandbox payment works for the demo. Use test mode for rehearsal and recording; no real money is required. This does not change the requirements for accepting real fares in a campus pilot.
 
 | Priority | Owner | Remaining work |
 | --- | --- | --- |
-| Registration | Samuel | Confirm all three teammates are registered and have uploaded their own Novac account screenshots. |
-| Demo accuracy | Samuel | Confirmed: the grouped destinations are separate stops, and the listed fare applies both ways. For recording, SUB ↔ Market is ₦100 each way. |
+| Demo accuracy | Samuel | Confirmed: the grouped destinations are separate stops, and the listed fare applies both ways. For the demo, SUB ↔ Market is ₦100 each way. |
 | First code fix | Zabdiel | Add server-side checkout rate limits and a cooldown per payment reference. Keep the same-payment retry path and show a clear retry message. Allow for students sharing one campus Wi-Fi IP. |
 | Rehearsal and QA | Zabdiel + Samuel; Victor helps with QA | Run one sandbox checkout on a passenger phone, open the saved pass, and scan it on a driver phone. Try the short code against the same ticket and confirm it says **Already used**. Check an expired ticket and pending payment as well. No need for Victor to be available before starting. |
-| Demo slides and recording | Victor | Use the [9-slide Tally Pay deck](docs/tally-pay-builders-jam-deck.pdf) as the visual and story reference for the three-minute demo. Capture the real sandbox checkout, boarding acceptance and rejection of the same QR on the second scan. Use slide 7 to recap the run, not as an operator dashboard. Show the actual route selection and fare from the deployed app. Use the deck as a storyboard; replace any sample route shown on a slide with the route you record. Keep the driver key off camera. |
-| Submission and handoff | Samuel | Check the repository, live app and video links from a second account. Submit the project name, what it does, the problem it solves, the repo, the live URL and the demo. Slides are optional. |
-| If there’s rehearsal time | Zabdiel | Add Content Security Policy in report-only mode first. Rehearse checkout, theme, QR camera and PNG download before enforcing it. Don’t change the security policy just before recording without a retest. |
+| Demo recording | Victor | Capture the real sandbox checkout, boarding acceptance and rejection of the same QR on the second scan. Show a short recap of the run, not an operator dashboard. Show the actual route selection and fare from the deployed app. Keep the driver key off camera. |
+| Handoff | Samuel | Check the repository, live app and demo links from a second account. Confirm the project name, what it does, the problem it solves, the repo, the live URL and the demo. |
+| If there’s time before the demo | Zabdiel | Add Content Security Policy in report-only mode first. Rehearse checkout, theme, QR camera and PNG download before enforcing it. Don’t change the security policy just before the demo without a retest. |
 
-GitHub access: the repo is public, so judges can open the code link without an invite. Victor has write access. A short demo can show the campus boarding problem, test payment, saved pass, successful scan and rejected repeat in that order.
+GitHub access: the repo is public, so anyone can open the code link without an invite. Victor has write access. A short demo can show the campus boarding problem, test payment, saved pass, successful scan and rejected repeat in that order.
 
-### Driver sign-in for the recording
+### Driver sign-in for the demo
 
-- Open [demo driver sign-in](https://tally-pay-five.vercel.app/driver?mode=account). Sign in with the existing demo access key **off camera**, then start the capture on **Signed in as Demo Driver**. Show the test-only badge before scanning. Keep the original scanner available for the backup recording.
+- Open [demo driver sign-in](https://tally-pay-five.vercel.app/driver?mode=account). Sign in with the existing demo access key **off camera**, then start the capture on **Signed in as Demo Driver**. Show the test-only badge before scanning. Keep the original scanner available as a backup.
 - The Tally Pay team authorizes this one test account. It has no public signup or permission to accept real payments. For a campus pilot, ask OAU who already authorizes shuttle drivers and give that operator control of invitations and access. The school’s process has not been confirmed.
 
 ## Next builds for a real OAU pilot
@@ -42,6 +41,6 @@ GitHub access: the repo is public, so judges can open the code link without an i
 
 ## Deployment handoff
 
-- Each teammate needs their own Novac account screenshot for registration; the demo app uses one merchant account’s test keys.
+- The demo app uses one merchant account’s test keys.
 - Keep database, Novac and operator secrets server-side. See the [setup and migration instructions](README.md) for the required variables. The app does not need a Vercel or Supabase personal access token.
 - The server, not the browser or Novac’s return redirect, authorizes ticket issuance. See the [API contract](README.md) and [Novac verification docs](https://developer.novacpayment.com/docs/accept-payment/manage-payment/verify-transaction).

@@ -9,7 +9,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: { default: 'Tally Pay | Campus shuttle tickets', template: '%s | Tally Pay' },
-  description: 'Get a campus shuttle ticket or scan one at boarding. An OAU Builders Jam prototype.',
+  description: 'Get a campus shuttle ticket or scan one at boarding.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -22,7 +22,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     {children}
     <footer className="site-footer"><div className="wrap footer-inner">
       <Link className="brand" href="/">Tally Pay</Link>
-      <span>OAU Builders Jam prototype</span>
+      <span>Campus shuttle tickets</span>
     </div></footer>
   </body></html>;
 }

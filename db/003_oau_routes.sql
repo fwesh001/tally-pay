@@ -1,6 +1,6 @@
 BEGIN;
 
--- One-way fare list supplied for the Builders Jam demo.
+-- One-way fare list supplied for the demo.
 -- Slash-separated destinations remain grouped until individual stops are confirmed.
 INSERT INTO tally_pay.routes (id, origin, destination, fare_minor, currency, active, is_demo)
 VALUES

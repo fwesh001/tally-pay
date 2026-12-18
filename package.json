@@ -1,7 +1,7 @@
 {
   "name": "tally-pay",
   "version": "1.0.0",
-  "description": "OAU Builders Jam shuttle payments and ticket issuance prototype.",
+  "description": "Shuttle payments and ticket issuance prototype.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

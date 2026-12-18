@@ -1,6 +1,6 @@
 # Tally Pay
 
-OAU Builders Jam prototype for shuttle fare payment and single-use boarding tickets. Passengers choose a direction on an OAU route and see the fare before paying. Checkout and verification use Novac **test mode** only; no real fares are collected. It issues single-use QR tickets that can be redeemed on the sandbox driver page.
+Tally Pay is a prototype for shuttle fare payment and single-use boarding tickets. Passengers choose a direction on an OAU route and see the fare before paying. Checkout and verification use Novac **test mode** only; no real fares are collected. It issues single-use QR tickets that can be redeemed on the sandbox driver page.
 
 ## Run it
 
@@ -47,7 +47,7 @@ Open `/driver?mode=account` to show a single named test profile approved by the 
 
 This is a test profile, not school-authorized driver enrollment. It adds no public signup, pilot approvals, personal driver records, or route assignment.
 
-Live charges, payment reversals/refunds, merchant onboarding, deployment, and webhooks are outside this test-only milestone. Check the organizers' test-payment requirements before building the judged demo.
+Live charges, payment reversals/refunds, merchant onboarding, deployment, and webhooks are outside this test-only milestone.
 
 [Team tasks](task.md) · [Novac checkout](https://developer.novacpayment.com/docs/accept-payment/checkout/create-checkout-with-transaction-reference) · [Novac verification](https://developer.novacpayment.com/docs/accept-payment/manage-payment/verify-transaction)
 
@@ -58,5 +58,3 @@ In the **Tally Pay** Supabase SQL Editor, run [`db/002_boarding_codes.sql`](db/0
 ### Install the OAU fare list on an existing deployment
 
 Run `npm run db:migrate` against the **Tally Pay** database. For an existing installation already on migration 004, apply only [`db/005_confirmed_oau_fares.sql`](db/005_confirmed_oau_fares.sql). The fare table has 54 priced directions: the original 32 and 22 newly confirmed directions. No unlisted return routes are inferred. The 22 additional directions show as **Fare pending** until the migration runs. Existing tickets and recorded prices are not changed.
-
-Built for the GDGOAU Builders Jam Hackathon
